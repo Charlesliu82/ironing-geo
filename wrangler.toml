@@ -1,0 +1,9 @@
+name = "ironing-geo"
+main = "src/index.js"
+compatibility_date = "2026-06-18"
+keep_vars = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
