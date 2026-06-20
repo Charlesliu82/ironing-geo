@@ -511,14 +511,29 @@ const SEED_COMPETITORS = [
 ];
 
 /* -------------------- 状态与存储 -------------------- */
-const LS_KEY = "geoib_state_v1";
+const LS_KEY = "geoib_state_v2";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
 const DEFAULT_STATE = () => ({
   settings:{ brand:"YourBrand", domain:"yourbrand.com", channels:"独立站 + Amazon + 内容站", market:"海外英文（欧美为主）" },
-  queries: SEED_QUERIES.map(r=>({ id:uid(), query:r[0], intent:r[1], persona:r[2], segment:r[3], note:r[4], priority:"medium", status:"untargeted" })),
+  queries: SEED_QUERIES.map(r=>({ id:uid(), query:r[0], intent:r[1], persona:r[2], segment:r[3], note:r[4], priority:"medium",
+    status: ["what is the best ironing board for a small apartment with limited storage?","best space-saving foldable ironing board for tiny homes 2026","over-the-door ironing board reviews — any good?","lightweight ironing board easy to carry and store","what size ironing board do I need for a one-bedroom flat?","best ironing board for a steam generator iron","how tall should an ironing board be for my height?","why does my ironing board wobble and how do I stop it?"].includes(r[0]) ? "published" : "untargeted" })),
   competitors: SEED_COMPETITORS.map(r=>({ id:uid(), brand:r[0], positioning:r[1], strengths:r[2], weaknesses:r[3], price:r[4], sovTarget:15 })),
-  content: REF.templates.map(t=>({ id:uid(), title:t.title, type:t.type, q:t.q, schema:t.schema, outline:t.outline, tips:t.tips, status:"idea", channel:"独立站", url:"", owner:"", done:[] })),
+  content: (function(){
+    const PUB_DONE = [0,1,2,4,5,6,7,8,9,10,17]; // 已撰写文章实际完成的页面级 GEO 清单项（站外项待办）
+    const items = REF.templates.map(t=>({ id:uid(), title:t.title, type:t.type, q:t.q, schema:t.schema, outline:t.outline, tips:t.tips, status:"idea", channel:"独立站", url:"", owner:"内容团队", done:[] }));
+    // 已撰写并发布的两篇支柱内容：买家指南(0)、小空间清单(1)
+    [0,1].forEach(i=>{ items[i].status="published"; items[i].url="（发布后填真实URL）"; items[i].done=PUB_DONE.slice(); });
+    // 新增已发布：蒸汽发生器选板指南
+    items.push({ id:uid(),
+      title:"Best Ironing Board for a Steam Generator Iron (2026 Buyer's Guide)",
+      type:"买家指南 Buying guide", q:"best ironing board for a steam generator iron",
+      schema:"Article + FAQPage + BreadcrumbList",
+      outline:["直接回答：蒸汽发生器选板的 4 个硬指标——防锈穿孔网面、承重式蒸汽站托架、宽防滑底+防塌锁、加固骨架","为什么普通板不行：刨花板遇蒸汽膨胀变形；网面让蒸汽蒸发","承重托架尺寸（如 Brabantia 适配 400×220mm 机座）","对比表：适配蒸汽发生器的主流机型","热反射布如何提速","稳定性与防翻安全","FAQ"],
+      tips:["开场点名 4 个硬指标，便于引擎抽取","每段量化（W、mm、kg）","对比表用真实 HTML 表格","加 FAQPage schema","引用厂商规格页增信任"],
+      status:"published", channel:"独立站", url:"（发布后填真实URL）", owner:"内容团队", done:PUB_DONE.slice() });
+    return items;
+  })(),
   monitoring: [],
   tasks: seedTasks(),
   meta:{ created:new Date().toISOString(), updated:new Date().toISOString() }
