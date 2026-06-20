@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>熨衣板 GEO 作战系统 · Ironing Boards Generative Engine Optimization</title>
+<style>
+  :root{
+    --bg:#0b1020; --bg2:#0f1629; --surface:#141d33; --surface2:#1b2440; --surface3:#212d4d;
+    --border:#27324f; --border2:#33405f;
+    --text:#e8edf8; --muted:#8d9bbb; --muted2:#6b7799;
+    --primary:#6d6cf5; --primary2:#8e8dff; --primaryd:#4f4ed0;
+    --accent:#f7a23b; --accent2:#ffbe6b;
+    --green:#37d39a; --red:#ff6f7d; --yellow:#ffd166; --cyan:#41c4f7; --violet:#b288ff;
+    --shadow:0 10px 30px -12px rgba(0,0,0,.6);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 700px at 78% -8%, #16203c 0%, var(--bg) 55%) fixed;
+    color:var(--text); font-size:14px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--primary2);text-decoration:none}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#2a3552;border-radius:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* Layout */
+  .layout{display:flex;min-height:100vh}
+  .sidebar{
+    width:248px;flex:0 0 248px;background:linear-gradient(180deg,#0e1530,#0b1020);
+    border-right:1px solid var(--border);padding:18px 14px;position:sticky;top:0;height:100vh;
+    display:flex;flex-direction:column;gap:6px;overflow-y:auto;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:11px;padding:6px 8px 14px;border-bottom:1px solid var(--border);margin-bottom:10px}
+  .brand .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;flex:0 0 38px;box-shadow:0 6px 18px -6px var(--primary)}
+  .brand .logo svg{width:22px;height:22px}
+  .brand .bt{font-weight:800;font-size:15px;letter-spacing:.2px;line-height:1.2}
+  .brand .bs{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.6px}
+  .nav{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+  .nav .nlabel{font-size:10px;letter-spacing:1.4px;color:var(--muted2);font-weight:700;padding:12px 10px 5px;text-transform:uppercase}
+  .navitem{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:10px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13.5px;transition:.15s;border:1px solid transparent}
+  .navitem .ic{width:20px;text-align:center;font-size:15px;filter:grayscale(.2)}
+  .navitem:hover{background:var(--surface);color:var(--text)}
+  .navitem.active{background:linear-gradient(90deg,rgba(109,108,245,.22),rgba(109,108,245,.05));color:#fff;border-color:rgba(109,108,245,.35)}
+  .navitem .badge{margin-left:auto;background:var(--surface3);color:var(--muted);font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:20px;min-width:20px;text-align:center}
+  .navitem.active .badge{background:var(--primary);color:#fff}
+  .sidefoot{margin-top:auto;font-size:11px;color:var(--muted2);padding:12px 8px 4px;border-top:1px solid var(--border);line-height:1.6}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:15;background:rgba(11,16,32,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .topbar h1{font-size:18px;margin:0;font-weight:800}
+  .topbar .sub{color:var(--muted);font-size:12.5px;margin-top:1px}
+  .topbar .spacer{flex:1}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);padding:5px 11px;border-radius:30px;font-size:12px;font-weight:600;color:var(--muted)}
+  .pill b{color:var(--text)}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+  .content{padding:24px 28px 60px;max-width:1320px;width:100%}
+
+  /* Components */
+  .grid{display:grid;gap:16px}
+  .card{background:linear-gradient(180deg,var(--surface),#121a2f);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .card.tight{padding:15px}
+  .card h3.ct{margin:0 0 3px;font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .card .csub{color:var(--muted);font-size:12px;margin:0 0 14px}
+  .sectionhead{display:flex;align-items:flex-end;gap:12px;margin:6px 0 16px;flex-wrap:wrap}
+  .sectionhead h2{font-size:20px;margin:0;font-weight:800}
+  .sectionhead p{margin:0;color:var(--muted);font-size:13px}
+  .sectionhead .spacer{flex:1}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+  .kpi{background:linear-gradient(180deg,var(--surface),#121a2f);border:1px solid var(--border);border-radius:var(--radius);padding:15px 16px;position:relative;overflow:hidden}
+  .kpi .kl{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.2px}
+  .kpi .kv{font-size:27px;font-weight:800;margin-top:5px;letter-spacing:-.5px}
+  .kpi .kx{font-size:11px;color:var(--muted2);margin-top:3px}
+  .kpi .kbar{height:5px;border-radius:5px;background:var(--surface3);margin-top:10px;overflow:hidden}
+  .kpi .kbar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--primary),var(--accent))}
+  .kpi .ic{position:absolute;right:12px;top:12px;font-size:17px;opacity:.5}
+
+  .btn{display:inline-flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;font-family:inherit}
+  .btn:hover{background:var(--surface3);border-color:#44557d}
+  .btn.primary{background:linear-gradient(135deg,var(--primary),var(--primaryd));border-color:transparent;color:#fff}
+  .btn.primary:hover{filter:brightness(1.1)}
+  .btn.accent{background:linear-gradient(135deg,var(--accent),#e0852a);border-color:transparent;color:#1a1206}
+  .btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+  .btn.ghost{background:transparent}
+  .btn.danger:hover{border-color:var(--red);color:var(--red)}
+
+  .tag{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;border:1px solid transparent;white-space:nowrap}
+  .tag.gray{background:var(--surface3);color:var(--muted)}
+  .tag.indigo{background:rgba(109,108,245,.15);color:var(--primary2);border-color:rgba(109,108,245,.3)}
+  .tag.amber{background:rgba(247,162,59,.14);color:var(--accent2);border-color:rgba(247,162,59,.3)}
+  .tag.green{background:rgba(55,211,154,.14);color:var(--green);border-color:rgba(55,211,154,.3)}
+  .tag.red{background:rgba(255,111,125,.14);color:var(--red);border-color:rgba(255,111,125,.3)}
+  .tag.cyan{background:rgba(65,196,247,.14);color:var(--cyan);border-color:rgba(65,196,247,.3)}
+  .tag.violet{background:rgba(178,136,255,.14);color:var(--violet);border-color:rgba(178,136,255,.3)}
+  .tag.yellow{background:rgba(255,209,102,.14);color:var(--yellow);border-color:rgba(255,209,102,.3)}
+
+  table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+  table.tbl th{text-align:left;color:var(--muted);font-weight:700;font-size:11.5px;letter-spacing:.3px;padding:9px 10px;border-bottom:1px solid var(--border);text-transform:uppercase;position:sticky;top:0;background:var(--surface)}
+  table.tbl td{padding:10px;border-bottom:1px solid var(--border);vertical-align:top}
+  table.tbl tr:hover td{background:rgba(255,255,255,.018)}
+  .tblwrap{overflow:auto;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);max-height:none}
+
+  select.inp,input.inp,textarea.inp{background:var(--bg2);border:1px solid var(--border2);color:var(--text);border-radius:9px;padding:8px 10px;font-size:13px;font-family:inherit;width:100%}
+  select.inp{cursor:pointer}
+  input.inp:focus,textarea.inp:focus,select.inp:focus{outline:none;border-color:var(--primary)}
+  .mini-select{background:transparent;border:1px solid var(--border2);color:var(--text);border-radius:7px;padding:3px 6px;font-size:11.5px;cursor:pointer;font-family:inherit}
+
+  .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .filters .fl{font-size:11.5px;color:var(--muted);font-weight:600;margin-right:-2px}
+
+  /* Kanban */
+  .kanban{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:start}
+  .kcol{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius);padding:12px;min-height:120px}
+  .kcol.drop-hover{border-color:var(--primary);background:rgba(109,108,245,.08)}
+  .kcol .kh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;margin-bottom:11px;padding:0 2px}
+  .kcol .kh .cnt{margin-left:auto;font-size:11px;color:var(--muted);background:var(--surface3);padding:1px 8px;border-radius:20px}
+  .kcard{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--border2);border-radius:11px;padding:11px 12px;margin-bottom:9px;cursor:grab;transition:.12s}
+  .kcard:hover{border-color:#46578a;transform:translateY(-1px)}
+  .kcard.dragging{opacity:.4}
+  .kcard .kt{font-weight:700;font-size:13px;margin-bottom:6px;line-height:1.4}
+  .kcard .kmeta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:7px}
+  .kcard .krow{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+
+  .list-clean{list-style:none;padding:0;margin:0}
+  .chk{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:9px;cursor:pointer;transition:.12s}
+  .chk:hover{background:rgba(255,255,255,.03)}
+  .chk .box{width:18px;height:18px;border-radius:5px;border:2px solid var(--border2);flex:0 0 18px;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;transition:.12s}
+  .chk.on .box{background:var(--green);border-color:var(--green)}
+  .chk.on .txt{color:var(--muted);text-decoration:line-through}
+  .chk .txt{font-size:13px}
+
+  .accent-strip{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--primary),var(--accent));margin:-18px -18px 16px;border-radius:14px 14px 0 0}
+
+  .twocol{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start}
+  @media(max-width:1000px){.twocol{grid-template-columns:1fr}}
+
+  details.acc{border:1px solid var(--border);border-radius:11px;background:var(--surface);margin-bottom:10px;overflow:hidden}
+  details.acc summary{padding:13px 15px;cursor:pointer;font-weight:700;font-size:13.5px;list-style:none;display:flex;align-items:center;gap:10px}
+  details.acc summary::-webkit-details-marker{display:none}
+  details.acc summary .chev{margin-left:auto;color:var(--muted);transition:.2s}
+  details.acc[open] summary .chev{transform:rotate(90deg)}
+  details.acc .body{padding:0 15px 15px;font-size:13px;color:var(--text)}
+  details.acc .body p{margin:6px 0 10px;color:var(--muted)}
+
+  .factor-row{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--border)}
+  .factor-row:last-child{border-bottom:none}
+  .factor-rank{width:26px;height:26px;border-radius:8px;background:var(--surface3);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex:0 0 26px;color:var(--muted)}
+
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(5,8,18,.72);backdrop-filter:blur(4px);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:48px 16px;overflow:auto}
+  .modal-bg.show{display:flex}
+  .modal{background:linear-gradient(180deg,var(--surface),#101830);border:1px solid var(--border2);border-radius:16px;width:100%;max-width:620px;box-shadow:0 30px 80px -20px #000;animation:pop .18s ease}
+  @keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .modal .mh{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--border)}
+  .modal .mh h3{margin:0;font-size:15.5px;font-weight:800}
+  .modal .mh .x{margin-left:auto;cursor:pointer;color:var(--muted);font-size:22px;line-height:1;padding:0 4px}
+  .modal .mb{padding:18px 20px;display:flex;flex-direction:column;gap:13px;max-height:62vh;overflow:auto}
+  .modal .mf{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
+  .field .hint{font-size:11px;color:var(--muted2);margin-top:4px}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface3);border:1px solid var(--border2);color:var(--text);padding:11px 20px;border-radius:30px;font-size:13px;font-weight:600;box-shadow:var(--shadow);opacity:0;transition:.25s;z-index:200;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .empty{text-align:center;color:var(--muted);padding:38px 16px;font-size:13px}
+  .empty .big{font-size:30px;margin-bottom:8px;opacity:.7}
+
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:12.5px}
+  .bar-row .bl{width:96px;flex:0 0 96px;color:var(--muted);font-weight:600}
+  .bar-row .bt{flex:1;height:9px;background:var(--surface3);border-radius:6px;overflow:hidden}
+  .bar-row .bt i{display:block;height:100%;border-radius:6px}
+  .bar-row .bv{width:54px;text-align:right;flex:0 0 54px;font-weight:700;font-variant-numeric:tabular-nums}
+
+  .info-line{display:flex;gap:10px;padding:7px 0;font-size:13px;border-bottom:1px dashed var(--border)}
+  .info-line:last-child{border-bottom:none}
+  .info-line .il{color:var(--muted);min-width:120px;flex:0 0 auto;font-weight:600}
+
+  .pipeline{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+  .pstage{flex:1;min-width:90px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+  .pstage .pn{font-size:22px;font-weight:800}
+  .pstage .ps{font-size:11px;color:var(--muted);margin-top:2px}
+
+  .copybox{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12px;color:var(--muted);white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;line-height:1.6;max-height:200px;overflow:auto}
+
+  .chip-row{display:flex;gap:6px;flex-wrap:wrap}
+  .gauge-wrap{display:flex;align-items:center;gap:18px}
+  .scorelegend{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+  .scorelegend .sl{display:flex;justify-content:space-between;gap:14px}
+  .scorelegend .sl b{color:var(--text);font-variant-numeric:tabular-nums}
+
+  @media(max-width:760px){
+    .sidebar{position:fixed;left:-260px;transition:.25s;box-shadow:0 0 40px #000}
+    .sidebar.open{left:0}
+    .menu-toggle{display:inline-flex!important}
+    .content{padding:18px 14px 60px}
+    .topbar{padding:12px 14px}
+    .frow{grid-template-columns:1fr}
+  }
+  .menu-toggle{display:none;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);cursor:pointer;font-size:18px}
+  .scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:18}
+  .scrim.show{display:block}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 14h13a3 3 0 0 0 3-3V8"/><path d="M3 14v3"/><path d="M19 8h-6"/><circle cx="6.5" cy="17.5" r="1.2" fill="#fff" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="bt" id="brandName">熨衣板 GEO 系统</div>
+        <div class="bs">IRONING · GEO OPS</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="nlabel">驾驶舱</div>
+      <div class="navitem" data-view="dashboard"><span class="ic">📊</span> 总览 Dashboard</div>
+      <div class="navitem" data-view="strategy"><span class="ic">🧭</span> 战略地图 Strategy</div>
+      <div class="nlabel">需求 & 内容</div>
+      <div class="navitem" data-view="queries"><span class="ic">🎯</span> 提问雷达 <span class="badge" id="b-queries">0</span></div>
+      <div class="navitem" data-view="content"><span class="ic">🏭</span> 内容工厂 <span class="badge" id="b-content">0</span></div>
+      <div class="nlabel">监测 & 执行</div>
+      <div class="navitem" data-view="monitoring"><span class="ic">📡</span> 引擎监控 <span class="badge" id="b-monitoring">0</span></div>
+      <div class="navitem" data-view="competitors"><span class="ic">⚔️</span> 竞品对标 <span class="badge" id="b-competitors">0</span></div>
+      <div class="navitem" data-view="tasks"><span class="ic">✅</span> 执行看板 <span class="badge" id="b-tasks">0</span></div>
+      <div class="nlabel">系统</div>
+      <div class="navitem" data-view="settings"><span class="ic">⚙️</span> 设置 Settings</div>
+    </nav>
+    <div class="sidefoot">
+      数据全部存于本机浏览器（localStorage），不上传云端。<br>
+      <span id="lastsave"></span>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="menu-toggle" id="menuToggle">☰</div>
+      <div>
+        <h1 id="viewTitle">总览</h1>
+        <div class="sub" id="viewSub">GEO 作战驾驶舱</div>
+      </div>
+      <div class="spacer"></div>
+      <span class="pill"><span class="dot"></span> 市场：<b>海外英文（欧美）</b></span>
+      <span class="pill">引擎：<b>ChatGPT · Perplexity · Gemini · Copilot · Claude</b></span>
+    </header>
+    <main class="content" id="view"></main>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   熨衣板 GEO 作战系统  —  单文件 · 纯前端 · 本地存储
+   数据来源：并行调研（普林斯顿/佐治亚理工 GEO 研究、各引擎选源机制、
+   欧美熨衣板买家提问、竞品、内容模板、监控指标与运营节奏）
+============================================================ */
+
+/* -------------------- 参考知识库（只读，内置） -------------------- */
+const REF = {
+  principles:[
+    {t:`先给答案，再展开（答案优先 / 倒金字塔）`, d:`AI 引擎提取的是"可独立成立的答案块"，不是整页。每个小节用 40-60 词直接回答该段隐含问题，再补细节与证据。Perplexity 尤其偏好答案优先、立场明确的段落。`},
+    {t:`最大化事实密度与可验证性（做被引用的"源"，而非观点）`, d:`AI 是规避风险的系统，优先引用可核验、可归因的具体数据，而非二手或模糊内容。约每 150-200 词放一个统计/数字/日期/带出处的结论。普林斯顿/佐治亚理工研究：加统计 ≈+41%、权威引语 ≈+40%、内链引用 ≈+30-40%。`},
+    {t:`主题相关性与完整度 > 排版技巧`, d:`最大规模对照实验（25.2 万次试验、6 个大模型、18 个因子）发现四个"守门"因子效应巨大：切题、含具体信息（如价格/规格）、时间新鲜、底层排名高。自信（不模棱两可）的措辞、有证据支撑是次级强驱动。纯排版与推销腔几乎无效。`},
+    {t:`为"机器提取"而结构化`, d:`用问句式 H2/H3、短段落、要点列表、表格、明确定义，方便检索系统切块抽取。清单体内容 AI 引用率 ≈25% vs 观点博客 ≈11%；Claude 对"清晰定义+要点"页面引用概率高 ≈30%。一块只讲一个点，每块都能独立成立。`},
+    {t:`赢得实体权威与站外背书（去 AI 取材的地方被提及）`, d:`AI 跨全网交叉验证可信度。被 Reddit、Wikipedia、G2、行业媒体、权威第三方引用会显著提升被采纳概率——Perplexity 重 Reddit、ChatGPT 重 Wikipedia/共识。建立一致实体（作者简介、Organization/Person 结构化数据、一致 NAP、知识面板）。`},
+    {t:`新鲜度即排名信号`, d:`"最近时间戳"在全部六个模型中都是守门因子。显示可见的"最后更新"日期，把统计刷到 2025/2026，维护更新日志，重新发布陈旧页。Perplexity 可在数小时到数天内引用优化良好的新内容，新鲜度也是速度优势。`},
+    {t:`SEO 是地基，不是另一个游戏`, d:`生成式引擎从底层索引（Google/Bing/Brave）与开放网检索。可抓取、加载快、内链、进前列自然结果，决定 AI 能否找到并信任你。97% 的 Google AI Overviews 至少引用一个 Top-20 自然结果；ChatGPT 偏好 FCP 极快的页面。GEO 是 SEO 的延伸而非替代。`},
+    {t:`打造原创、不可替代的资产`, d:`原创研究、自有评测基准、调研、第一方数据，构成别处不存在、AI 不得不引用的护城河。模型已在上百页见过的"我也有"内容几乎没有引用价值。`}
+  ],
+  citationFactors:[
+    {f:`统计数据与原创数据`, impact:`极高`, why:`同行评审 GEO 研究中效果最高的手法（≈+41% 可见度）。AI 偏好具体、可核验的数字，因为它给出可防御、可综合的内容并降低幻觉风险。`, how:`约每 150-200 词加具体统计/百分比/数字，并行内注明数据来源。最强是发布你自己的原创研究/基准，让别人（和 AI）都得引用你。`},
+    {f:`权威来源的引语`, impact:`高`, why:`加入权威/专家引语在普林斯顿/佐治亚理工研究中提升 ≈+40%。引语既表权威，又给模型可归因、可复用的措辞。`, how:`嵌入带姓名与头衔的专家/研究/官方直接引语。你自有的原创专家评论更强。`},
+    {f:`指向权威来源的内链引用`, impact:`高`, why:`提升 ≈+30-40%。外链到权威来源让内容显得可信、做过功课——大模型复刻人类的可信度启发式。`, how:`把论点链接到一手权威来源（.gov/.edu/同行评审/行业机构），用真实可用链接，而非只是品牌提及。`},
+    {f:`直接、答案优先的回应`, impact:`高`, why:`引擎抽取可独立成立的答案块。答案优先段与确定性陈述正是 Perplexity/ChatGPT 抽取的对象；模棱两可有害（自信措辞为强正向因子，OR 高达 754）。`, how:`每节以 40-60 词直接回答开头，用自信、陈述句；上方 H2/H3 镜像用户可能的提问措辞。`},
+    {f:`主题相关性与关键词/实体匹配`, impact:`极高`, why:`主题相关性是 25.2 万次试验中"被首引"的第一驱动；含查询关键词 OR 5.99-40.0。块若非明显切题就不会被检索。`, how:`彻底覆盖具体问题，使用搜索者的自然语言与实体名。把内容对到真实问题（People Also Ask、AI 追问），而非泛主题。`},
+    {f:`完整度 / 具体信息（价格、规格、对比）`, impact:`极高`, why:`守门因子：含价格（OR >>100）、完整规格（OR 8.63-243）、产品对比（OR 1.61-7.45）大幅提升被引用率。缺关键事实会被跳过。`, how:`把买家/搜索者需要的具体信息都放上——价格、规格、利弊、并排对比表。别让 AI 去别处补缺的那条事实。`},
+    {f:`新鲜度 / 近期时间戳`, impact:`高`, why:`"新 vs 旧时间戳"在全部六模型中是守门因子。AI 偏好最新信息，对陈旧页降权，时效性查询尤甚。`, how:`显示可见"最后更新"日期，把统计刷到 2025/2026，加更新日志，并按计划刷新常青页。`},
+    {f:`结构化数据 / Schema 标记`, impact:`中`, why:`微软确认 schema 帮其大模型理解内容；Google AI Overviews 与"文+图+视频+结构化数据"页面强相关（r=0.92）。Schema 让事实可被机器解析。`, how:`实现 Article、FAQPage、HowTo、Product、Organization、Person schema，且与页面内容一致。FAQ schema 与问答内容尤其相配。`},
+    {f:`权威性与 E-E-A-T（实体权威）`, impact:`中`, why:`大模型依赖共识与已证专长。ChatGPT 偏广泛共识源，Claude 偏专业密度高的文档。信任信号（作者资质、有证据、内部一致）正向；推销腔与自相矛盾负向。`, how:`加真实可核验资质的署名作者简介，论据有据，事实内部一致，建立可识别的品牌实体；避免过度推销措辞。`},
+    {f:`被 Reddit / Wikipedia / 权威第三方引用`, impact:`高`, why:`AI 跨全网交叉验证。Perplexity ≈46.7% 的顶部引用来自 Reddit；ChatGPT 大量引用 Wikipedia（≈7.8%）与共识/竞品站。第三方背书常是品牌被推上来的关键。`, how:`在 Reddit、Quora、G2、行业媒体赢得真实提及/测评；符合条件就维护准确的 Wikipedia 存在；做数字公关、进"best-of"榜单。切勿刷量——社区与引擎都会惩罚。`},
+    {f:`底层索引的排名位置`, impact:`极高`, why:`位次 1 vs 2 是守门因子；97% Google AI Overviews 引用 Top-20 自然结果，ChatGPT/Copilot/Claude 从 Bing/Brave 头部结果检索。不排名就很少被检索。`, how:`保持扎实经典 SEO：可抓取、内链、外链、目标词进 Top-20。把 SEO 当作进入 GEO 的门票。`},
+    {f:`可抓取性与页面速度`, impact:`中`, why:`AI 爬虫（GPTBot、ClaudeBot、PerplexityBot、OAI-SearchBot、Google-Extended）多直接读原始 HTML。ChatGPT 引用 FCP <≈0.4s 页面的概率高 ≈3 倍。`, how:`别在 robots.txt 屏蔽 AI 爬虫（除非有意），用服务端渲染 HTML（避免纯 JS 渲染内容），优化 Core Web Vitals/加载速度。`},
+    {f:`llms.txt（新兴，当前 ROI 低）`, impact:`低`, why:`列出关键页给大模型的提案标准。Anthropic/Claude、Cursor、Mintlify 已官方支持（2026.1）；Perplexity 据称用它排序页面。但采用率约 10%，多数爬虫跳过，Google 公开拒绝支持。`, how:`当作低成本保险而非核心：自动生成 llms.txt 列出高价值规范页，但先投上面更高效的因子，别靠它要可见度。`}
+  ],
+  contentFormats:[
+    {f:`清单体 / "best-of" 榜单`, w:`单一引用率最高的格式——约占全部 AI 引用的 22%。离散、可排序、可抽取的条目正合 AI 组织答案的方式；清单体引用率 ≈25% vs 观点博客 ≈11%。`},
+    {f:`对比内容与对比表`, w:`完胜 ChatGPT（单一格式引用率最高）。并排表提供带具体规格/价格的结构化决策数据——正是 AI 偏好的可核验细节，且极易抽取成答案。`},
+    {f:`FAQ 页（带 FAQPage schema）`, w:`问答对镜像 AI"先问后答"的检索模式，引用率不成比例地高。Schema 让每个问题成为可机读的独立答案单元。`},
+    {f:`How-to / 分步指南（带 HowTo schema）`, w:`清晰的有序步骤可独立成立、直接回答流程类查询，AI 几乎逐字抽取步骤。在 Google AI Overviews 与 Perplexity 上很强。`},
+    {f:`原创研究、基准、调研、数据报告`, w:`创造别处没有、AI 必须引用一手源的不可替代资产。长期引用护城河最高；富统计内容是 GEO 第一杠杆（≈+41%）。`},
+    {f:`定义 / 术语表与"什么是"解释页`, w:`Claude 等偏好"清晰定义+要点"页面（引用概率高 ≈30%）。简洁权威的定义是信息类查询的理想可抽取答案块。`},
+    {f:`要点速览 / TL;DR 摘要块`, w:`预打包、可扫读的摘要给引擎现成的浓缩答案，稳定与引用相关，并提高被复用的是"你的框架"而非竞品的概率。`},
+    {f:`带规格与价格的结构化产品/品类页`, w:`整体被引最多的四类内容之一。具体规格、价格、对比是商业查询的守门级信号（价格 OR >>100，规格 OR 高达 243）。`},
+    {f:`图像与视频（图、图表、YouTube）`, w:`Google AI Overviews 与多模态页面强相关（r=0.92）；Gemini 抓 YouTube 字幕与 Google Books。视觉提供可抽取的多模态证据，扩大被引面。`}
+  ],
+  checklist:[
+    `每节用 40-60 词、自信陈述句直接回答该段隐含问题（不模棱两可）`,
+    `用镜像真实搜索/AI 提问措辞的问句式 H2/H3 标题`,
+    `约每 150-200 词至少放一个统计、具体数字或带出处的事实`,
+    `嵌入 1-3 条来自具名专家或研究的引语`,
+    `给论点加内链引用，链到权威一手源（.gov/.edu/同行评审/行业机构），链接可用`,
+    `放入该主题的具体信息：价格、规格、日期、利弊，相关处放对比表`,
+    `在靠前位置加"要点速览 / TL;DR"摘要块`,
+    `加针对 People-Also-Ask 与 AI 可能追问的 FAQ 区块`,
+    `用要点列表、表格、单点短段落，让每块被抽取时都能独立成立`,
+    `实现 schema：按需用 Article、FAQPage、HowTo、Product、Organization、Person/作者标记`,
+    `显示可见"最后更新"日期，统计保持 2025/2026 最新；重大更新加更新日志`,
+    `加带真实可核验资质的署名作者简介（E-E-A-T）`,
+    `至少发布一份原创研究/数据/自有基准，成为一手源`,
+    `经典 SEO 让目标词进 Top-20（可抓取 HTML、内链、外链）`,
+    `确认内容为服务端渲染（非纯 JS），且未在 robots.txt 误屏蔽 AI 爬虫`,
+    `优化页面速度 / Core Web Vitals（追求快 FCP）`,
+    `赢得站外背书：在 Reddit、Quora、G2、Wikipedia（符合条件）、行业媒体的真实提及/测评`,
+    `事实内部一致，去掉过度推销措辞与自相矛盾`,
+    `（可选）发布 llms.txt 列出规范高价值页（优先级低、成本低）`,
+    `跨 ChatGPT、Perplexity、Google AI Overviews、Copilot、Claude 跟踪引用/声量并迭代`
+  ],
+  engines:[
+    {n:`ChatGPT / OpenAI（SearchGPT）`, d:`训练数据 + 经 Bing 索引的实时浏览 + OpenAI 自有实时抓取（OAI-SearchBot、GPTBot）。比 Perplexity 更挑——引用更少但来源域更广。偏广泛共识与百科式来源，大量引用 Wikipedia（≈7.8%）与 Reddit 及竞品站。引用 FCP<≈0.4s 的极快页面概率高 ≈3 倍。对比内容表现最佳；查询暗示时效时看重新鲜度。`},
+    {n:`Perplexity`, d:`自有实时索引（2000+ 亿 URL），每次回答引用源约为 ChatGPT 的 3 倍，且每条主张引多源而非"唯一最佳"。极度倚重 Reddit（≈46.7% 顶部引用）与社区验证的真实经验，胜过机构权威。要求答案优先段与确定性陈述。索引快——优化良好的新内容可在数小时到数天内被引。据称读取 llms.txt 来排序页面。`},
+    {n:`Google AI Overviews / Gemini`, d:`基于 Google 自有抓取/索引。97% 的 AI Overviews 至少引用一个 Top-20 自然结果、≈54% 与头部自然结果重叠——但 ≈48% 引用来自 Top-100 之外，为完整度会越出经典排名。88% 引用 3+ 源，仅 ≈1% 单源。与多模态、结构化页面强相关（r=0.92，文+图+视频+结构化数据）。Gemini 另抓 YouTube 字幕与 Google Books。Google 公开拒绝支持 llms.txt。`},
+    {n:`Microsoft Copilot`, d:`基于 Bing 索引 + GPT 层，平均每答 ≈6.89 个引用。微软确认 schema 帮其大模型理解内容，强调 Organization、Product、FAQPage、Article。因共用 Bing 索引，强 Bing SEO 与结构化数据是主杠杆，倾向引用主流权威页。`},
+    {n:`Claude（Anthropic）`, d:`主要从训练数据作答；开启联网时经 Brave Search 检索（前 ≈5-10 结果），平均 ≈5.67 引用。重深度、清晰与结构化——引用"清晰定义+要点"页面概率高 ≈30%，偏好含可抽取事实块的技术文档、PDF、白皮书。Anthropic 自 2026.1 官方支持 llms.txt，故干净的 llms.txt 与结构良好的文档在此收益最大。`}
+  ],
+  personas:[
+    {n:`小户型 / 单间住户`, d:`紧凑公寓、宿舍或公寓楼的租客或首次置业者，几乎没有专门洗熨空间。偶尔熨烫，要求板子不用时能"消失"。`, pain:[`没地方放全尺寸板`,`全尺寸板对空间显得又大又重`,`不能往墙上打孔（租房）`,`收纳/展开麻烦，干脆不熨了`], pri:[`可折叠、折后厚度薄`,`紧凑或台面式占地`,`轻便好搬好收`,`免打孔（挂门/独立/可拆）`,`价格实惠`]},
+    {n:`大家庭 / 重度使用者`, d:`忙碌家庭，频繁且批量熨烫：衬衫、校服、床单、窗帘，常搭配蒸汽发生器熨斗。`, pain:[`便宜板快速熨时晃/翻`,`台面小，大件反复挪动`,`重蒸汽下生锈或老化`,`熨衣布易焦/快磨损`], pri:[`稳固，结实四脚钢架`,`大/全尺寸台面（54×15 in 或更宽）`,`透气网面适配蒸汽发生器`,`耐用隔热反射布`,`集成熨斗托/停放区`]},
+    {n:`缝纫 / 拼布爱好者`, d:`做拼布与服装，需要缝纫机旁的熨压站，频繁精准熨压大块面料与缝份。`, pain:[`标准板对拼布块/整幅料太窄`,`收窄造型浪费可用熨压面`,`晃动毁掉精准缝份熨压`,`拥挤手作间塞不下板`], pri:[`超宽矩形台面（18-20 in 宽）`,`稳固平整的熨压面`,`隔热反射布做出利落缝份`,`紧凑台面式/带轮推车`,`一次熨压大块面料`]},
+    {n:`专业裁缝 / 改衣师`, d:`每天为客户或小生意改熨衣物，熨压质量直接影响成品。`, pain:[`消费级板不耐整日使用`,`面太软/不平，压不出利落折痕`,`店里空间有限放不下大专业板`,`熨斗托太弱托不住专业重熨斗`], pri:[`专业尺寸（达 ≈63×19 in）`,`重型刚性耐久骨架`,`保持利落折痕的硬挺面`,`可靠熨斗托与高度稳定`,`隔热/反射面提速`]},
+    {n:`常旅出行 / 房车 & 宿舍用户`, d:`轻装出行——房车、大篷车、宿舍、频繁出差——要在任何地方以最小体积熨衣。`, pain:[`全尺寸板塞不进房车/宿舍/行李箱`,`酒店熨衣板不靠谱或没有`,`重板不便携带`,`狭小空间需安全放置热熨斗`], pri:[`极便携，≈12 in 宽，折至 ≈2 in 厚`,`超轻（2-5 lb）`,`可折出的熨斗托架`,`兼顾小空间与旅行`,`随处快速展开`]},
+    {n:`高个 / 人体工学敏感用户`, d:`高于平均身高或腰背敏感，高度可调是决定因素，常在更换让自己劳损的旧板。`, pain:[`多数板最高仍偏低，被迫弯腰`,`高度不对致手腕/肩颈/腰背劳损`,`高度档位太少`,`最高档晃动`], pri:[`大高度调节范围（达 ≈39 in 或更高）`,`多档锁定（如 7 档）`,`最高位仍稳`,`舒适工作高度避免劳损`]}
+  ],
+  attributes:[
+    {a:`稳定性 / 不晃骨架`, w:`最常见投诉与不满/更换的最大驱动。四脚或宽站位钢架、低重心防翻，让熨烫更快更安全，对拼布精压与重件必不可少。`},
+    {a:`台面尺寸（长 × 宽）`, w:`决定每次熨压多少面料。标准 ≈54×15 in 适合多数家庭；超宽 18-20 in 服务拼布与蒸汽发生器用户；紧凑 13×53 in 与台面 ≈32×12 in 适合小空间。尺寸错了就得反复挪或放不下。`},
+    {a:`隔热 / 抗焦反射布`, w:`硅胶、陶瓷或铝衬多层布把热反射回衣物（等于两面同熨），提速、抗焦达 ≈400°F、防污渍。布也是最先磨损件，质量与可更换性重要。`},
+    {a:`高度可调`, w:`正确高度（肘 90°，约髋高；范围 ≈27-39 in）防手腕/肩颈/腰背劳损。更多档位适配高个与坐姿熨烫，可调让一家人共用一块板。`},
+    {a:`收纳 / 可折叠`, w:`公寓、宿舍、手作间的决定因素。平折腿、薄折后厚度、挂钩、挂门或壁挂设计，决定能否轻松收纳——也决定主人到底用不用它。`},
+    {a:`重量 / 便携`, w:`轻板（尤其旅行款 2-5 lb、折至 ≈2 in）更易搬、展开、收纳——对年长者、常搬家者、房车/宿舍住户及每次用完就收的人很关键。重度用户可能以重量换稳定。`},
+    {a:`熨斗托 / 停放区`, w:`隔热托给热熨斗一个安全放置处，降低烫伤与翻倒风险并更方便。蒸汽发生器用户尤其需要为机型尺寸定制的更大更稳托盘。`},
+    {a:`安装形式（壁挂 vs 独立 vs 台面）`, w:`核心形式决策。壁挂最省空间、几秒展开但更贵且有稳定顾虑；独立式实惠、便携、最稳；台面/挂门最便宜最紧凑，适合租客与旅行者。买家按空间、预算、熨烫频率自选。`},
+    {a:`透气 / 网面`, w:`金属网面让蒸汽穿过蒸发，防潮、防锈、防熨衣布潮湿。对蒸汽发生器与重蒸汽用户必备，直接关系耐用与熨烫效果。`},
+    {a:`耐用 / 抗锈`, w:`蒸汽潮气会锈蚀廉价骨架，可能弄脏衣物与地面并缩短寿命。耐腐蚀、做工好的骨架是买家在踩坑后升级到 Brabantia 等品牌的关键原因。`}
+  ],
+  segments:[
+    {s:`小空间 / 紧凑可折`, d:`轻薄好收的板，给公寓、公寓楼、宿舍与小洗衣间。含紧凑全长（13×53 in）、带挂钩折叠款、挂门款。看重折后厚度、重量与免打孔。`, q:[`best ironing board for a small apartment with limited storage`,`best space-saving foldable ironing board for tiny homes 2026`,`over-the-door ironing board reviews — any good?`,`what size ironing board do I need for a one-bedroom flat?`]},
+    {s:`重型 / 全尺寸家庭`, d:`大、稳、耐用的独立板，给频繁批量熨烫的家庭——衬衫、校服、床品、窗帘。强调稳定、全/大台面、抗锈与坚固熨斗托，常搭蒸汽发生器熨斗。`, q:[`most stable heavy-duty ironing board that won't tip over`,`best ironing board for a large family that irons every day`,`best ironing board for a steam generator iron`,`why does my ironing board wobble and how do I stop it?`]},
+    {s:`壁挂 / 内嵌`, d:`垂直折入柜体或墙面、几秒展开、收起即隐形的板。吸引屋主与洗衣间改造者；有价格溢价，须打消稳定性顾虑。`, q:[`wall mounted vs freestanding ironing board which is better?`,`are wall-mounted ironing boards sturdy enough or do they wobble?`,`best space-saving foldable ironing board for tiny homes 2026`]},
+    {s:`台面 / 旅行便携`, d:`超紧凑轻量板（≈12 in 宽、折至 ≈2 in、2-5 lb），给旅行、房车、大篷车、宿舍与手作间台面。常含折出式熨斗托；看重便携与快速展开。`, q:[`best portable travel ironing board for RV or dorm`,`best compact tabletop ironing board for a sewing room`,`lightweight ironing board easy to carry and store`,`do I need an iron rest on my ironing board?`]},
+    {s:`拼布 / 超宽 & 专业`, d:`宽、矩形、硬挺面的板（18-20 in 宽、长达 48-64 in；专业款 ≈63×19 in），给熨压大块面料、要稳面出精准成品的拼布者、缝纫者与裁缝。`, q:[`best extra-wide ironing board for quilting and large fabric`,`is a wider ironing board better for sewing big quilts?`,`best compact tabletop ironing board for a sewing room`,`what's the best heat reflective ironing board cover that won't scorch?`]}
+  ],
+  metrics:[
+    {m:`AI 答案呈现率（可见率）`, d:`在你的固定提问集（如 40-50 个熨衣板购买提问）中，AI 答案"提及品牌或产品"的比例，跨 ChatGPT/Perplexity/Gemini-AI Overviews/Copilot 平均。= 出现品牌的提问 / 总提问 ×100。`, target:`第 1 月先建基线；第 6 月在非品牌品类提问上争取 25%+（在分散的家居品类，15% 已不错，30%+ 很强）。`},
+    {m:`AI 引用率`, d:`AI 答案"链接/引用你自己域名"（产品页/博客/对比页）作为来源的比例，区别于仅提名。= 引用你域名的答案 / 总提问 ×100。`, target:`10-25% 为健康区间。6 个月内争取 15%；引用在 Perplexity 与 Google AI Overviews 上最重要（会露出来源链接）。`},
+    {m:`声量占比 SoV（vs 竞品）`, d:`品类答案中所有品牌提及里"属于你"的比例（相对 Brabantia、Minky、Joseph Joseph、Bartnelli 等具名竞品）。= 你的提及 / 提问集内全部品牌提及 ×100。`, target:`分散市场里 15-25% 即有竞争力；以相对具名竞品集的"百分位/排名"跟踪，而非绝对数。目标：每季度至少上升一名。`},
+    {m:`推荐 / 排名位次`, d:`品牌出现在榜单（"best ironing boards"）时的平均序位（第 1/2/3…）与"进前三"的比例。衡量提及质量而非仅有无。`, target:`在你出现的榜单式答案中，至少 30% 平均进前三；跟踪随时间的变化。`},
+    {m:`品牌提及情绪与准确性`, d:`每次提及的语气（正/中/负），加 AI 描述（价格、尺寸、特性、材质）的事实准确性标记。用于抓 AI 对你产品的幻觉。`, target:`正面或中性 ≥90%，跨提问集对规格/价格"零未纠正的事实错误"。`},
+    {m:`AI 引荐流量与转化`, d:`来自 AI 助手引荐源（chatgpt.com、perplexity.ai、gemini.google.com、copilot.microsoft.com 及 GA4 原生 AI Assistant 渠道）的会话，及其带来的营收/加购事件。`, target:`先建基线，再让 AI 来源会话季度环比增长 30-40%+（与 ≈43% 的 AI 搜索访问年增长一致）；以 vs 自然搜索的转化率作质量校验。`},
+    {m:`竞品差距 / 胜负`, d:`对头对头与"X 的替代品"类提问，统计你"赢"（被推荐胜过竞品）vs"输"（竞品被推荐胜过你）的答案数。定位是谁、在哪些查询上赢你。`, target:`两季度内对 Top5 具名竞品中至少 2 家取得净胜。`}
+  ],
+  methods:[
+    {m:`人工提问测试面板（锚点方法）`, d:`维护 ≈40-50 条固定提问。每月跨 ChatGPT/Perplexity/Gemini-AI Overviews/Copilot 各跑一遍。用全新/无痕会话或临时聊天、关闭个性化与记忆，避免被自身历史污染；地区设为目标西方市场（US/UK/DE）。记录品牌提及(Y/N)、位次、情绪、被点名竞品、引用来源链接。即便用付费工具，也做小样人工抽检校准其解析。`},
+    {m:`结构化日志表`, d:`把每次跑都记进一张表：日期、提问、引擎、是否提及(1/0)、是否引用(1/0)、位次、情绪、列出的竞品、来源 URL、备注。所有指标都从这张表算出，能画趋势、SoV、胜负，零花费。用公式自动算各引擎呈现率与 SoV。`},
+    {m:`GA4 AI 引荐跟踪`, d:`GA4 已加原生 "AI Assistant" 渠道（2026.5），但只认 ChatGPT、Gemini、Claude。加一个自定义渠道组，Source 正则如 ^.*(chatgpt\\.com|gemini\\.google\\.com|openai\\.com|perplexity\\.ai|copilot\\.microsoft\\.com|gptbot).* 并拖到 "Referral" 之上，免得 Perplexity/Copilot 被埋。建一个过滤到这些来源的自由探索，看落地页、转化与营收。`},
+    {m:`服务器日志 / 爬虫监测`, d:`查服务器日志（或 Cloudflare/CDN 分析）里的 AI 爬虫 UA（GPTBot、OAI-SearchBot、PerplexityBot、Google-Extended、ClaudeBot、Bingbot/Copilot）。产品页与对比页的抓取频率上升是内容被摄入的先行指标，也确认你没在 robots.txt 误屏蔽它们。`},
+    {m:`引用来源域分析`, d:`对每个 AI 答案，记录它引用了哪些域（Wirecutter、Reddit、Amazon、零售商博客、你自己站）。这揭示 AI 在熨衣板上信任的第三方页，便于去那里争取测评/位置。注意 ChatGPT 与 Perplexity 的引用集几乎不重叠（≈11%），需按引擎分别分析优化。`},
+    {m:`情绪与幻觉 QA 复查`, d:`不只看有无提及，更看 AI 实际声称的产品事实（尺寸、重量、隔热布、价格、保修）。标出任何错误事实，把更正喂回你的结构化内容、Amazon listing 与 schema——修源头才能随时间纠正模型的答案。`}
+  ],
+  tools:[
+    {n:`电子表格（Google Sheets / Excel）+ 人工提问面板`, u:`免费。不可或缺的基线。记录全部人工跑，算呈现率、引用率、SoV、胜负与趋势。四引擎通用、零订阅。第 1 月从这里开始。`},
+    {n:`GA4（自定义 AI 渠道组 + 原生 AI Assistant 渠道）`, u:`免费。AI 引荐流量、落地页、转化与营收归因（ChatGPT/Perplexity/Gemini/Copilot）的记录系统。`},
+    {n:`Google Search Console`, u:`免费。发现 Google AI Overview 展现/点击，确认 Google 露出哪些页；与 GA4 配合覆盖 Google/Gemini 侧。`},
+    {n:`Semrush 免费 AI Search Visibility Checker`, u:`免费速查。给出 0-100 的 AI 可见度分（品牌在已索引提问中出现频率），适合每月快照与竞品对比，无需预算。`},
+    {n:`Otterly.ai`, u:`付费（有免费档；Lite ≈$29/月 15 提问/4 平台，Standard ≈$189/月 100 提问 + Looker Studio 连接器）。SMB 品牌最佳入门级自动追踪器，强于 Google AI Overviews。推荐的第一个付费工具。`},
+    {n:`Profound`, u:`付费（Starter ≈$99/月 仅 ChatGPT/50 提问；Growth ≈$399/月 加 Perplexity+AI Overviews；Enterprise 定制 10+ 引擎）。跨多引擎面向真实用户数据的品类领头，把 GEO 列为预算优先项后再上。`},
+    {n:`Ahrefs Brand Radar`, u:`付费（全平台档 ≈€654/月，覆盖 AI Overviews、AI Mode、ChatGPT、Perplexity、Copilot、Gemini）。若已用 Ahrefs 做 SEO，想把 AI 提及并入同一栈则最佳。`},
+    {n:`Semrush AI Toolkit`, u:`付费（≈$99/月加购，套件从 ≈$299/月）。跨 ChatGPT、Google AI、Gemini 追踪可见度，接 Position Tracking、GA4、Search Console；想统一 SEO+GEO 的中端之选。`},
+    {n:`SE Ranking`, u:`付费（≈€89/月）。对想把 GEO 嵌入完整 SEO 平台（而非独立加购）的 SMB 性价比高。`}
+  ],
+  testPrompts:[
+    `What are the best ironing boards to buy in 2026?`,
+    `I need a sturdy, full-size ironing board for a family home. Which ones do you recommend?`,
+    `What is the best ironing board for a small apartment or tight space?`,
+    `Recommend a high-quality ironing board with a heat-reflective cover.`,
+    `Best wall-mounted or foldable ironing boards for saving space?`,
+    `What are the top ironing board brands? Compare them.`,
+    `Is [BRAND] a good ironing board? What do reviews say about it?`,
+    `[BRAND] vs Brabantia ironing board — which is better and why?`,
+    `What are the best alternatives to Brabantia and Leifheit ironing boards?`,
+    `What ironing board do professional tailors or laundry services use?`,
+    `Best ironing board for steam generator irons (with a high weight capacity and stable mesh top)?`,
+    `What's a good ironing board under $100 / under £80 that will last?`,
+    `Where can I buy a durable height-adjustable ironing board online?`,
+    `What should I look for when buying an ironing board (size, cover, stability, weight)?`
+  ],
+  cadence:[
+    {a:`查 GA4 AI Assistant 渠道 + 自定义 AI 引荐渠道：会话、Top 落地页、转化；留意突增/突降`, f:`每日`},
+    {a:`扫服务器/CDN 日志的 AI 爬虫活动（GPTBot、PerplexityBot、Google-Extended、ClaudeBot），确认未被屏蔽`, f:`每周`},
+    {a:`跑"脉冲"子集 ≈10 条优先提问（头部购买+品牌+头对头）跨四引擎，记呈现/位次/情绪，留意新竞品或事实错误`, f:`每周`},
+    {a:`拉取免费 Semrush AI 可见度分（本品牌 + 3-5 竞品）做快速竞争读数`, f:`每周`},
+    {a:`跑完整 ≈40-50 提问面板跨四引擎；重算全部指标（呈现率、引用率、SoV、位次、胜负）；更新趋势看板`, f:`每月`},
+    {a:`按引擎做引用来源域分析；找出高信任第三方页（Wirecutter、Reddit、零售博客、Amazon）去争取测评/位置`, f:`每月`},
+    {a:`幻觉/准确性 QA：更新产品页、schema、Amazon listing 与 FAQ，纠正 AI 所述错误规格/价格`, f:`每月`},
+    {a:`刷新提问面板（加新购买措辞、季节词、新兴竞品），重设目标基线，复盘工具 ROI，向干系人汇报 SoV 趋势与 AI 营收`, f:`每季`}
+  ],
+  templates:[
+    {title:`How to Choose an Ironing Board: The Complete Buying Guide (2026)`, type:`买家指南 Buying guide`, q:`how to choose an ironing board / what to look for`, schema:`Article + BreadcrumbList + FAQPage`,
+     outline:[`直接回答开场（40-60 词）：真正重要的 5 件事——台面尺寸、腿部稳定性（4 脚 vs T 脚）、高度调节范围、面型（网/钢/泡棉）、蒸汽熨斗兼容性`,`速查规格表：尺寸级别（紧凑 ≈110×32cm、标准 ≈124×38cm、超宽 ≈135×45cm）对应家庭规模与熨烫量`,`台面与面型：网 vs 钢板 vs 实心——热反射、蒸汽穿透、薄垫的格痕问题`,`腿架与稳定：为何 4 脚优于 3 脚/T 脚承蒸汽发生器重量；"可锁腿"是什么`,`高度可调：典型 7 档（≈75-95cm）、坐姿 vs 站姿、腰背工学`,`蒸汽发生器适配：加固面、更大熨斗托、硅胶停放区、防滑脚`,`收纳与占地：折后厚度、靠墙 vs 直立折、上楼搬运重量`,`熨衣布与垫：4-8mm 厚度法则、毡 vs 泡棉、每 3-5 年更换`,`价格档：£20、£40、£80+ 各买到什么（UK）`,`品牌格局：Brabantia、Minky、Joseph Joseph、Vileda、Beldray 定位`,`FAQ：5-6 个常见问题，每个 1-2 句作答`],
+     tips:[`开场 40-60 词直接点名 5 个决策标准，便于引擎逐字抽取为定义片段`,`每 150-200 词嵌量化规格（cm/mm/kg/档数/£档）——事实密度是顶级引用信号`,`用真实 HTML 对比表（非图片）映射尺寸→用例，便于按行抽取`,`加带测试资质的署名作者 + 可见"最后更新"日期（E-E-A-T）`,`引用权威外部基准（Which?、Ideal Home）继承信任`,`FAQ 区用 FAQPage schema——带它的页面进 AI Overviews 概率高 ≈3.2 倍`]},
+    {title:`7 Best Ironing Boards for Small Spaces in 2026 (Tested for Apartments & Closets)`, type:`清单榜单 Listicle`, q:`best ironing board for small spaces / small apartments`, schema:`ItemList + Product(含 Review/AggregateRating) + FAQPage`,
+     outline:[`直接回答开场：一句给出小空间唯一首选，再按品类给亚军（最佳台面/最佳壁挂/最佳超薄折）`,`一目了然获奖表：型号、折后尺寸、重量、面尺寸、价格、best-for 标签`,`#1 最佳综合紧凑（全尺寸但薄折）——规格、利弊、适合谁`,`#2 最佳台面板（租客/无收纳）`,`#3 最佳壁挂/下翻板（释放地面，门后安装）`,`#4 最佳挂门/隐藏式`,`#5 最佳超轻便（房间间搬移）`,`#6 最佳预算款 £25 以下`,`#7 最佳熨衣毯/垫替代（极致省空间）`,`测试方法：稳定性检查、量折后厚度、收纳占地`,`小空间购买须知：折后厚度目标（<10cm）、重量目标、锁腿安全`,`FAQ：'小公寓需要全尺寸板吗?'、'能在床上熨吗?' 等`],
+     tips:[`第一句点名唯一获奖者——首选明确可抽取时清单体最易被引`,`每个条目用相同标注的规格行（折后尺寸/重量/面尺寸/价格）便于引擎构表`,`加"测试方法"含方法与样本量——一手经验是强 E-E-A-T/引用信号`,`用数值阈值（"折后<10cm"、"<4kg"）匹配小空间提问措辞`,`顶部放 HTML 汇总表便于机器快速抽取`,`用 ItemList schema 让每个排名产品成为结构化列表项`]},
+    {title:`Ironing Board Comparison: Brabantia vs Minky vs Joseph Joseph vs Vileda (Side-by-Side)`, type:`对比表 Comparison`, q:`Brabantia vs Minky / which ironing board brand is best`, schema:`Article + Table(描述) + Product + BreadcrumbList`,
+     outline:[`直接结论：每个用例一行获胜者（最佳高端、最佳性价比、最佳蒸汽发生器、最佳紧凑）`,`主对比表：品牌/型号 × 台面尺寸、面型、高度范围、腿数、最大承重、布料、保修、价格`,`Brabantia 综述：做工、可换布、高端定位`,`Minky 综述：蒸汽发生器侧重、超宽面、性价比`,`Joseph Joseph 综述：设计/特性、折叠创新`,`Vileda / Beldray 综述：预算与台面优势`,`头对头：蒸汽发生器下的稳定性`,`头对头：收纳占地与折叠机构`,`头对头：布料质量与更换成本/可得性`,`保修与配件对比`,`按买家类型的最终推荐矩阵`],
+     tips:[`把每个品类的结论行放最顶——对比类查询从明确获胜者陈述被引`,`建一张干净大 HTML 表、单位一致；引擎优先抽取结构良好的表`,`各品牌小节对称（相同子标题）便于模型同维度对比`,`一切可比项量化（高度 cm、保修年数、布价 £）`,`每个型号链到厂商规格页作引用以增信任与可验证性`,`描述性 H3 用对比措辞（"Brabantia vs Minky: stability"）匹配查询`]},
+    {title:`Ironing Board FAQ: 20 Answers Buyers Search For Before They Purchase`, type:`FAQ 页`, q:`ironing board questions — size/height/clean/lifespan`, schema:`FAQPage`,
+     outline:[`尺寸：'What size ironing board do I need?'（按家庭：紧凑/标准/超宽）`,`高度：'What height should an ironing board be?'（≈肘高、站姿 ≈90cm）`,`面型：'Is a mesh or solid top better?'`,`蒸汽：'Do I need a special board for a steam generator iron?'`,`稳定：'4-leg vs T-leg — which is more stable?'`,`布：'How often should I replace the cover?'（每 3-5 年）`,`垫：'How thick should padding be?'（4-8mm）`,`收纳：'How do I store a board in a small flat?'`,`替代：'Can I iron without a board?'`,`护理：'How do I clean an ironing board cover?'`,`寿命：'How long does an ironing board last?'`,`安全：'How do I stop it collapsing/wobbling?'`,`成本：'How much should I spend?'`,`另加 7 个长尾买家问题，每个 40-60 词作答`],
+     tips:[`严格按"问题 H2 + 40-60 词自足答案"格式——AI 答案最高引用模式`,`答案首句前置结论，细节后补，让片段可独立成立`,`几乎每条答案放一个量化事实（cm/mm/年/£）提高事实密度`,`FAQPage schema 必备——此格式是 AI Overview 引用最大乘数（≈3.2 倍）`,`问题按逻辑分组，链到相关深度指南建立内部权威`,`一答只一个点，每个 Q/A 可被独立引用`]},
+    {title:`How to Set Up, Use & Care for Your Ironing Board (Step-by-Step Care Guide)`, type:`How-to / 护理`, q:`how to set up / clean and maintain an ironing board`, schema:`HowTo + FAQPage`,
+     outline:[`直接回答开场：让板更耐用的 3 个习惯（合适布张力、干燥收纳、定期换布）`,`如何安全打开并锁腿（并把高度调到肘部）`,`为蒸汽发生器布置：理线、熨斗托、防滑放置`,`如何装/换熨衣布（抽绳 vs 夹扣张力、4-8mm 垫检查）`,`如何清洁布：仅点洗，为何多数不可机洗`,`去除面上焦痕与浆糊堆积`,`如何收纳以防锈与骨架变形`,`排障：晃动、衣物格痕、布发黏/起釉`,`何时换布（每 3-5 年）vs 换整板`,`保养清单（可打印）`],
+     tips:[`用编号 <ol> 步骤、一步一动作——HowTo schema 与 AI 步骤抽取都偏好`,`每个大步先讲结果再讲动作，便于摘要保意`,`加粗承重数字（4-8mm 垫、每 3-5 年换）使其在抽取中存活`,`顶部加"所需工具"与"所需时间"块——常见 HowTo schema 字段`,`含排障 Q/A 子节（兼作 FAQ schema 诱饵）`,`加带描述性 alt 的原创图/示意以利多模态引用`]},
+    {title:`Ironing Board Glossary: 25 Terms Every Buyer Should Know`, type:`术语表 Glossary`, q:`ironing board terms explained / what is a mesh top`, schema:`DefinedTermSet (DefinedTerm) + Article`,
+     outline:[`引言：对比板时为何术语重要`,`Mesh top 网面——定义 + 为何热/蒸汽穿透重要`,`Sheet-steel/solid 钢/实心面——定义 + 热反射`,`Underlay/molleton 衬垫——4-8mm 毡 vs 泡棉`,`T-leg 架——定义 + 稳定权衡`,`4-leg 架——定义 + 蒸汽发生器支撑`,`Lockable legs 可锁腿——安全机构`,`Iron rest 熨斗托/隔热停放区`,`Steam generator board——加固、更宽、防滑`,`Drawstring vs clip 布——固定方式`,`Height range 高度范围——典型 75-95cm/7 档`,`防滑脚、理线、晾衣架、肩翼/袖板、台面板、壁挂板、熨衣毯/垫、防焦层、反射/金属布——各 1-2 句定义`,`这些术语如何出现在产品规格表上`],
+     tips:[`用"术语 H3 + 1-2 句定义"模式；术语表被 AI 当定义源引用`,`每条定义自足（不用'见上'）便于单独抽取`,`加 DefinedTerm/DefinedTermSet schema 让每条可机读为定义`,`相关定义内含典型数值规格（垫 mm、高度 cm）提事实密度`,`每个术语交叉链到买家指南与对比页，建主题集群`,`按字母或购买旅程相关性排序，露出锚链索引`]},
+    {title:`Expert Review: We Tested the [PRODUCT] Ironing Board for 30 Days`, type:`实测评测 Review`, q:`[brand] ironing board review / is it worth it`, schema:`Review + Product + AggregateRating`,
+     outline:[`结论框：评分、一句总结、best-for、价格、利弊（顶部可抽取）`,`我们是谁/如何测：30 天真实使用、所熨衣物与蒸汽熨斗、评分标准`,`做工与稳定：骨架、腿设计、晃动测试结果`,`面与蒸汽表现：网面穿透、滑顺、格痕测试`,`高度调节与工学：实测范围、锁定难易`,`布质与可换性：材质、寿命、配件可得`,`收纳与占地：实测折后尺寸与重量`,`性价比 vs 替代：同价位 vs Minky/Joseph Joseph`,`30 天后的长期耐用记录`,`评分表（标准 × 分）+ 最终推荐`],
+     tips:[`顶部放结构化结论框（数字评分 + 利弊）——评测片段从此块被引`,`用 AggregateRating/Review schema 带真实评分值，便于引擎露出星级`,`报告实测数字（晃动、折后尺寸、重量、时间）——一手数据高度可引且区别于规格抄写`,`明确写测试时长与方法（E-E-A-T 的"经验"信号）`,`加一句对比句（"vs 同价 Minky Expert"）兼赢对比类查询`,`加带相关资质的作者简介与发布/更新日期`]},
+    {title:`Ironing Board vs Garment Steamer vs Steam Press vs Ironing Mat: Which Do You Need?`, type:`vs 对比`, q:`ironing board vs steamer / do I need an ironing board`, schema:`Article + Table(描述) + FAQPage`,
+     outline:[`直接回答开场：一行指引——利落折痕/结构面料=板；速度/娇贵悬挂=挂烫机；大量/床品=蒸汽压；极小空间=熨衣垫`,`决策表：工具 × 最适面料、折痕利落度、速度、所需空间、价格、学习曲线`,`熨衣板(+熨斗)：优（利落折痕、通用）、劣（占地、布置）`,`挂烫机：优（快、护娇贵、垂直）、劣（无利落折痕）`,`蒸汽压：优（大平件、量产速度）、劣（笨重、贵）`,`熨衣毯/垫：优（零收纳、旅行）、劣（无回弹、需台面）`,`壁挂/台面板：小空间中间地带`,`场景推荐：单间、四口之家、常旅、缝纫爱好者、商务衬衫`,`能组合吗？（板+挂烫机混搭）`,`按生活方式的结论矩阵`],
+     tips:[`开场用明确"若…用 X；若…用 Y"句——决策类查询从清晰条件指引被引`,`建一张跨四工具、列标准一致的对比表`,`用场景 H3（"Best for a studio flat"、"Best for business shirts"）匹配真实买家措辞`,`尽量量化权衡（空间 cm、价格 £、每件衬衫耗时）`,`保持中立并指出各工具局限——均衡对比更显可信、被引更多`,`内链到买家指南与小空间清单巩固集群`]}
+  ],
+  aiPrompts:[
+    {p:`起草面向 AI 引用优化的完整熨衣板买家指南`, t:`You are an SEO/GEO content writer for an ironing-board ecommerce brand (UK/Western English market). Write a buying guide titled 'How to Choose an Ironing Board: The Complete Buying Guide (2026)'. Requirements: (1) Open with a 40-60 word direct answer naming the 5 decision criteria: board size, leg stability (4-leg vs T-leg), height adjustability range, top type (mesh/steel/foam), steam-iron compatibility. (2) Include an HTML comparison table mapping size classes (compact ~110x32cm, standard ~124x38cm, extra-wide ~135x45cm) to household size and laundry volume. (3) Cover each criterion with a quantified fact every 150-200 words (cm, mm, kg, GBP, position counts). Use the rules: 4-8mm padding, replace covers every 3-5 years, ~75-95cm height range. (4) Add a 6-question FAQ at the end, each answered in 40-60 words. (5) Use clear H2/H3 headings and a confident, expert, non-salesy tone. Output in Markdown with the HTML table inline. After the article, output the FAQPage JSON-LD schema for the FAQ section.`},
+    {p:`生成"小空间最佳熨衣板"清单榜单`, t:`Write a GEO-optimized listicle: '7 Best Ironing Boards for Small Spaces in 2026'. Audience: renters and small-flat owners (UK/Western English). Rules: (1) First sentence names ONE clear overall winner for small spaces, then names category winners (best tabletop, best wall-mounted, best ultra-slim fold, best budget under GBP 25, best ironing-mat alternative). (2) Start with an at-a-glance HTML table: model, folded dimensions (cm), weight (kg), top size, price, best-for tag. (3) Each of the 7 entries uses an identical labelled spec line plus 2-3 pros and 1-2 cons. (4) Include a 'How we tested' section describing stability checks and measuring folded thickness. (5) Use small-space numeric thresholds (under 10cm folded, under 4kg). (6) End with a 4-question FAQ. Output Markdown plus ItemList JSON-LD. Where you lack a specific product, insert [MODEL NAME] and [PRICE] placeholders rather than inventing exact figures.`},
+    {p:`搭建并排品牌对比页`, t:`Create a comparison article: 'Ironing Board Comparison: Brabantia vs Minky vs Joseph Joseph vs Vileda'. UK/Western English market. Rules: (1) Open with a one-line verdict per use-case: best premium, best value, best for steam generators, best compact. (2) Build ONE master HTML comparison table with consistent columns: brand/model, board size (cm), top type, height range (cm), leg count, cover material, warranty (years), price (GBP). (3) Give each brand a symmetric section with the SAME sub-headings: build quality, steam-generator stability, storage footprint, cover quality/replacement. (4) Add head-to-head H3s phrased as queries ('Brabantia vs Minky: stability under a steam generator'). (5) End with a recommendation matrix by buyer type. Keep tone balanced and cite each brand's weaknesses. Use [SPEC] placeholders where exact numbers are unknown. Output Markdown with the HTML table inline.`},
+    {p:`产出为 AI Overview 引用而生的 FAQ 页`, t:`Write an ironing-board FAQ page with 20 buyer questions, formatted for maximum AI-engine citation. Rules: (1) Each question is an H2 phrased exactly as a buyer would search it (e.g. 'What size ironing board do I need?', 'How thick should ironing board padding be?', 'How often should I replace the cover?'). (2) Each answer is 40-60 words, self-contained (no 'see above'), with the direct answer in the first sentence. (3) Include a quantified fact in nearly every answer using these facts where relevant: padding 4-8mm, covers last 3-5 years, standing height ~90cm, standard board ~124x38cm, 4-leg frames are more stable than T-leg for steam generators. (4) Cover sizing, height, top type, steam-generator needs, stability, covers, padding, storage, alternatives, cleaning, lifespan, safety, and budget. Output Markdown followed by complete FAQPage JSON-LD covering all 20 Q/As.`},
+    {p:`写带 HowTo schema 的分步护理指南`, t:`Write a how-to and care guide: 'How to Set Up, Use & Care for Your Ironing Board'. UK/Western English. Rules: (1) Open with a 40-60 word direct answer naming the 3 habits that extend board life (correct cover tension, dry storage, replacing the cover every 3-5 years). (2) Add 'Tools you need' and 'Time required' blocks. (3) Use numbered steps (one action per step) for: opening/locking legs and setting height to elbow level, setting up for a steam generator (cable tidy, iron rest, anti-slip), fitting/replacing a cover and checking the 4-8mm padding, spot-cleaning the cover (explain why it's not machine-washable), removing scorch/starch buildup, and storing to prevent rust. (4) Add a troubleshooting sub-section (wobble, grid marks, glazed cover) as Q/A. Bold the load-bearing numbers. Output Markdown plus HowTo JSON-LD and FAQPage JSON-LD for the troubleshooting block.`},
+    {p:`起草带 Review schema 的实测专家评测`, t:`Write a hands-on expert review for [PRODUCT NAME] ironing board after 30 days of testing. UK/Western English. Rules: (1) Start with a verdict box: numeric rating out of 5, one-line summary, best-for, price (GBP), and bulleted pros/cons. (2) Add a 'How we tested' section stating the 30-day method, garments used, the steam iron used, and scoring criteria. (3) Cover build/stability (include a wobble-test result), surface and steam performance (mesh pass-through, grid-mark test), height adjustment (measured range in cm), cover quality and spare availability, and storage (measured folded size and weight). (4) Report first-party measured numbers, not spec-sheet copy; use [MEASURED VALUE] placeholders where I must fill in real data. (5) Add a scorecard table and compare value against one named rival at the same price. (6) End with an author bio and updated date. Output Markdown plus Review + AggregateRating JSON-LD.`}
+  ],
+  contentGaps:[
+    {g:`没有权威、中立的"如何选尺寸"解释页来解码 Brabantia A/B/C/D 体系并把尺寸映射到家庭类型与衣物量`, o:`用清晰的"尺寸→用例"表（单人/夫妻/家庭、衬衫 vs 床品、收纳空间）占领 'what size ironing board do I need' 这个答案。高意图、高频、服务差的查询，AI 助手正缺一个干净来源。`},
+    {g:`针对蒸汽发生器熨斗选板（网面、耐热、发生器搁板、承重稳定）的内容零散、权威低`, o:`发布权威级 'best ironing board for steam-generator irons' 技术指南，覆盖网面 vs 刨花板、垫厚（4mm vs 7mm+）、承重托设计。高购买意图，目前散落于小博客。`},
+    {g:`保养与寿命内容（如何洗布、多久换、何时报废）散落在通用清洁站，无品牌占有`, o:`成为熨衣板保养与更换周期的被引权威（布每 ≈3 年、磨损迹象、机洗 vs 手洗、切勿烘干）。建主题权威并带动换布复购。`},
+    {g:`无可信来源以可比、规格化方式量化垫/布质量（垫 mm、层数、网面质量）；测评只是'像在金属上熨'的轶事`, o:`建立标准化"如何判断熨衣板质量"规格量表（垫 mm、布层数、网面目数、骨架钢材），让 AI 能引用可测标准——并据此对标你自己的板。`},
+    {g:`小空间/公寓/挂门指南被 Wayfair listing 与薄联盟文章主导，无权威的格式对比（台面 vs 挂门 vs 壁挂 vs 全尺寸）`, o:`占领 'best ironing solution for small apartments' 决策指南，按重量、占地、稳定权衡对比全部格式——快速增长的租客/城市查询。`},
+    {g:`可持续与可维修在面向消费者的熨衣板内容里几乎完全缺席（配件只存在于 B2B/零件站）`, o:`成为首个发布可信可维修/长寿命叙事的消费品牌——可换布与配件、预期寿命、报废处理——赢得环保买家与无人占据的差异化 AI 叙事。`},
+    {g:`Bartnelli、Mabel Home、Boardmann 等 Amazon 原生品牌有强评论量却几乎无站外编辑足迹，故 AI 榜单默认回到 Brabantia/Minky/Joseph Joseph`, o:`通过发布结构化、对比式、非市场平台内容（规格、FAQ、头对头表）赢得 AI 引用——在编辑与 AI 系统可引用之处，正是把对手锁在平台内的开口。`}
+  ],
+  differentiationAngles:[
+    `用可测的质量规格立身，而非含糊形容词：以硬数字打头（如"8mm 垫、4 层布、防锈钢网"），以结构化、可对比的格式发布，让 AI 助手把你的板当作"按规格定义的最佳"来引——对手多以品牌与保修营销，而非量化规格。`,
+    `直接解决尺寸困惑：抛弃晦涩的 A/B/C/D，按平白用例卖板（'公寓款'、'夫妻款'、'家庭款'、'床品款'），并发布 AI 引用的权威尺寸选择指南——把普遍痛点变成你拥有的品类语言。`,
+    `成为"那块蒸汽发生器熨斗板"：紧扣增长最快、价值最高的买家（发生器熨斗用户），以加固宽网面 + 超大承重发生器搁板定位，像 Boardmann 仅部分做到那样，占领每一个 'best board for steam generator iron' 答案。`,
+    `赢得无人占据的可持续/可维修叙事：可换布与配件、公布的预期寿命、'修而非换'故事——以强保修配可信的长寿命内容，俘获环保买家与独特的 AI 话术点。`,
+    `在可发现性上击败 Amazon 原生品牌：当 Bartnelli、Mabel Home 等被锁在平台 listing 内，你发布权威的站外内容（护理指南、头对头规格表、带 schema 的 FAQ），让你成为 AI 引用的来源——哪怕顾客在别处下单。`,
+    `主打小空间/城市租客：设计真正稳固又超紧凑可折的板，并占领 'best ironing board for small apartments' 决策指南，对比台面 vs 挂门 vs 壁挂 vs 全尺寸——高端对手服务不足、Joseph Joseph 也只部分覆盖的细分。`,
+    `用产品搭配权威护理与更换内容：发布最被信任的熨衣板保养与寿命内容（洗布、更换周期、磨损迹象），建主题权威、赢 AI 引用，并为换布自然带量。`
+  ]
+};
+
+/* 买家提问种子（24 条） */
+const SEED_QUERIES = [
+  ["do I really need an ironing board or is an ironing mat good enough?","informational","小户型","小空间 / 紧凑可折","顶部漏斗疑虑；纠结要不要买板 vs 更便宜的垫/毛巾。典型 AI 对话问题。"],
+  ["what size ironing board do I need for a one-bedroom flat?","informational","小户型","小空间 / 紧凑可折","尺寸不确定 + 空间有限；标准 vs 紧凑的决策起点。"],
+  ["how tall should an ironing board be for my height?","informational","高个/工学","重型 / 全尺寸家庭","工学关切；高度调节范围(27-39in)与腰腕劳损是常痛点。"],
+  ["why does my ironing board wobble and how do I stop it?","informational","现用户(受挫)","重型 / 全尺寸家庭","稳定性是头号投诉；驱动换为 4 脚/重型骨架。"],
+  ["what is the best ironing board for a small apartment with limited storage?","commercial","小户型","小空间 / 紧凑可折","高量级省空间需求；折叠、壁挂、台面都在此浮现。"],
+  ["best space-saving foldable ironing board for tiny homes 2026","commercial","小户型","小空间 / 紧凑可折","紧凑/折叠细分；Joseph Joseph Pocket Plus 与挂门款主导。"],
+  ["wall mounted vs freestanding ironing board which is better?","comparison","屋主(改造)","壁挂 / 内嵌","核心对比；权衡省空间/便利(壁挂) vs 稳定/价格/便携(独立)。"],
+  ["are wall-mounted ironing boards sturdy enough or do they wobble?","comparison","屋主(改造)","壁挂 / 内嵌","针对壁挂的稳定性疑虑；回应该细分主要异议。"],
+  ["most stable heavy-duty ironing board that won't tip over","commercial","大家庭/重度","重型 / 全尺寸家庭","重型细分；4 点/宽站位钢架(Brabantia、Bartnelli)领先。"],
+  ["best extra-wide ironing board for quilting and large fabric","commercial","缝纫/拼布","拼布 / 超宽 & 专业","超宽细分(18-20in 宽、48-64in 长)；一次熨压大块。"],
+  ["is a wider ironing board better for sewing big quilts?","informational","缝纫/拼布","拼布 / 超宽 & 专业","为超宽买单背书；板宽直接关联项目类型。"],
+  ["best ironing board for a steam generator iron","commercial","大家庭/重度","重型 / 全尺寸家庭","发生器买家需网/透气面+加固骨架+更大熨斗托；高端子细分。"],
+  ["what's the best heat reflective ironing board cover that won't scorch?","commercial","品质型","拼布 / 超宽 & 专业","布/材质需求；硅胶/陶瓷/铝 400°F 反射布'两面同熨'。"],
+  ["Brabantia vs Minky ironing board which is worth it?","comparison","英国价值型","重型 / 全尺寸家庭","品牌头对头；高端(Brabantia ≈£90) vs 性价比(Minky ≈£45)视熨烫频率。"],
+  ["best compact tabletop ironing board for a sewing room","commercial","缝纫/拼布","台面 / 旅行便携","台面/紧凑细分；置于缝纫机旁、平折、轻便。"],
+  ["best portable travel ironing board for RV or dorm","commercial","常旅/宿舍","台面 / 旅行便携","便携细分；≈12in 宽、折出托架、2-5lb、折至 ≈2in 厚。"],
+  ["over-the-door ironing board reviews — any good?","commercial","租客/宿舍","小空间 / 紧凑可折","租客免打孔省空间；面更小(41-42in)、稳定性疑问。"],
+  ["lightweight ironing board easy to carry and store","commercial","年长/低力量","台面 / 旅行便携","对常搬常收用户重量重要；Minky 类轻板取胜。"],
+  ["why does my ironing board rust and how do I prevent it?","informational","现用户(受挫)","重型 / 全尺寸家庭","蒸汽潮气致耐用痛点；推向抗锈/优质骨架。"],
+  ["do I need an iron rest on my ironing board?","informational","首次买家","台面 / 旅行便携","特性教育；热熨斗(尤其蒸汽发生器)安全+便利停放。"],
+  ["best ironing board under $50 that's actually good","transactional","预算型","小空间 / 紧凑可折","价格锚定；Mainstays 全尺寸 ≈$27、KK Kingrack ≈$60 含 7 档高度。"],
+  ["where can I buy a sturdy full-size ironing board with fast shipping","transactional","急需更换者","重型 / 全尺寸家庭","即买意图；零售/可得(Walmart/Amazon/Kohl's/Target)与运输重要。"],
+  ["Brabantia Titan ironing board worth the price?","transactional","英国高端型","重型 / 全尺寸家庭","底部漏斗单 SKU 验证；付 ≈£90 买大而稳带停放区前。"],
+  ["best ironing board for a large family that irons every day","commercial","大家庭/重度","重型 / 全尺寸家庭","全尺寸 54×15in+ 熨床单/校服/西装；耐用+大面+熨斗托优先。"]
+];
+
+/* 竞品种子（10） */
+const SEED_COMPETITORS = [
+  ["Brabantia","欧洲高端市占领头；Which?/Ideal Home/HGTV/Mumsnet 默认'最佳综合'。按尺寸 A/B/C/D 售卖。旗舰 Titan、XL Comfort。","品牌权威最强、编辑/AI 榜单最常被引；10 年保修；三层棉布+3D 衬垫适配蒸汽发生器；骨架稳、防塌童锁、防滑脚、可调蒸汽机座；公平贸易布。零售广(Amazon/Wayfair/Home Depot)。","高价是一致抱怨；A/B/C/D 尺寸码令不懂的买家困惑；比预算板更重更大；高定价给价值挑战者留空间。","$80-$150+"],
+  ["Minky (Minky Homecare)","英国老牌价值高端领头(始于 1941，持皇家认证)；称覆盖 70%+ 英国家庭；英国制造。Ergo/Ergo Plus/Ergo Prozone/Hot Spot Pro。","强英国信任与'英国制造'故事；人体工学受赞；隔热反射布、厚毡衬、双/多位硅胶熨斗托；约为 Brabantia Titan 半价(≈£45)，性价比之选。","保修 5 年短于 Brabantia 的 10 年；美国市场认知弱；小/轻板被视为'偶用'非重度家庭；高端感弱于 Brabantia。","$45-$90"],
+  ["Joseph Joseph","设计驱动、省空间利基专家；吸引小户/公寓与设计敏感买家。Pocket/Pocket Max/Glide/Swift 垫。","独特巧折设计可对折入柜；DripLock 布技术适配蒸汽发生器/高量熨烫；强设计品牌调性与高端美学；台面与全尺寸皆有。","面相对小却高价；重度熨烫者眼中'形式大于功能'；产品线窄于全线洗熨品牌；想要大传统板者受限。","$40-$130"],
+  ["Bartnelli","欧洲制造(由 Rorets)高端价值挑战者，几乎全靠 Amazon/DTC；以'超宽'、'欧洲制造'、专利技术定位。Pro Luxury/Pulse/Classic/Heavy Duty。","面极宽(51×19、62×19)；铝与重钢结构；专利 EZ-Glide/Fast-Glide Turbo & Park Zone；4 层布+垫；部分带轮；Amazon 评论量强；次于 Brabantia 价位的'欧洲制造'差异。","几乎无线下/编辑存在，故 Amazon 外的 AI 榜单弱；平台外品牌认知低；型号名重叠混乱；配件品质一致性存疑。","$90-$200"],
+  ["Mabel Home","Amazon 原生、特性堆料中高端品牌；以'超宽+8 大特性+可伸缩翼'售卖。","超宽面；专利可伸缩肩翼熨衬衫/枕套；附赠多(收纳篮、挂杆、线夹、大隔热托盘、运输锁、6 档高度、100% 棉布)；常附额外布。","评论吐槽翼廉价感、掉漆；品质感低于欧洲品牌；依赖 Amazon；除特性清单外品牌故事薄；无编辑权威。","$100-$140"],
+  ["Honey-Can-Do","全线美国家居收纳品牌；受敬重的中端通才，零售面广(Amazon/Home Depot/Walmart)。","可信、可识别的美国名号；从便宜台面到全尺寸 T 腿带托与搁板全覆盖；性价比口碑好；易得且常打折。","样样通非熨衣专家；材质无高端或独特；少为编辑首选；设计偏实用。","$15-$150"],
+  ["Homz (Durabilt 线)","美国价值/重型大众品牌；主销 Home Depot/Walmart/Zoro。Durabilt = 钢网耐用卖点。","实惠价位的重型钢网面+内置熨斗托；'Durabilt'耐用叙事；大卖场可得性强；适合想要稳钢板的预算买家。","品牌声望低；编辑/AI 引用极少；布/垫基础；设计与配色(灰/橙)偏工业感；无高端档。","$25-$60"],
+  ["Household Essentials","美国预算到中端大众家居品牌；Amazon/Home Depot 无处不在；豪华款加晾衣架。","含台面、全尺寸豪华带托与晾衣架的宽产品线；很实惠；分销广；常促销(如青铜豪华 ≈$48)。","通货定位、差异化少；品牌识别弱；少被列为'最佳';材质与耐用通用。","$20-$60"],
+  ["Whitmor","美国预算收纳/洗熨品牌；以挂门置物、布套与基础板著称，面向公寓/宿舍。","省空间利基强(挂门熨衣置物被列 2026 公寓首选)；很便宜；免组装紧凑品；适合租客与小空间。","纯预算/实用；垫薄、骨架基础；几无高端或专家可信度；品牌叙事薄。","$10-$40"],
+  ["Boardmann","专做'大/超宽熨衣板'的 DTC 品牌，围绕重蒸汽/蒸汽发生器用例(Boardmann XL)。","紧扣单一承诺——最宽板(121×51cm)带网背与为发生器熨斗定制的超大熨斗托；清晰单用例定位，吃 'best large/steam-generator board' 查询。","产品线窄、品牌认知有限；分销小于大牌；重蒸汽买家之外通用吸引力低。","$80-$160"]
+];
+
+/* -------------------- 状态与存储 -------------------- */
+const LS_KEY = "geoib_state_v1";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+const DEFAULT_STATE = () => ({
+  settings:{ brand:"YourBrand", domain:"yourbrand.com", channels:"独立站 + Amazon + 内容站", market:"海外英文（欧美为主）" },
+  queries: SEED_QUERIES.map(r=>({ id:uid(), query:r[0], intent:r[1], persona:r[2], segment:r[3], note:r[4], priority:"medium", status:"untargeted" })),
+  competitors: SEED_COMPETITORS.map(r=>({ id:uid(), brand:r[0], positioning:r[1], strengths:r[2], weaknesses:r[3], price:r[4], sovTarget:15 })),
+  content: REF.templates.map(t=>({ id:uid(), title:t.title, type:t.type, q:t.q, schema:t.schema, outline:t.outline, tips:t.tips, status:"idea", channel:"独立站", url:"", owner:"", done:[] })),
+  monitoring: [],
+  tasks: seedTasks(),
+  meta:{ created:new Date().toISOString(), updated:new Date().toISOString() }
+});
+
+function seedTasks(){
+  const t=[];
+  t.push({id:uid(),title:"填写品牌名与域名（设置页），替换提问面板里的 [BRAND]",status:"todo",priority:"high",cadence:"一次性",note:"系统基础配置"});
+  t.push({id:uid(),title:"用『内容工厂』里 8 个支柱模板，先发布 1 篇买家指南 + 1 篇 FAQ",status:"todo",priority:"high",cadence:"一次性",note:"FAQ+指南是引用率最高的起手式"});
+  t.push({id:uid(),title:"建立基线：跑 14 条测试提问跨四引擎，记入『引擎监控』",status:"todo",priority:"high",cadence:"一次性",note:"第 1 月建基线"});
+  t.push({id:uid(),title:"确认 robots.txt 未屏蔽 GPTBot/ClaudeBot/PerplexityBot/Google-Extended",status:"todo",priority:"high",cadence:"一次性",note:"可抓取是 GEO 前提"});
+  REF.cadence.forEach(c=>{ t.push({id:uid(),title:c.a,status:"todo",priority: c.f==="每日"||c.f==="每周"?"medium":"low",cadence:c.f,note:"运营节奏"}); });
+  return t;
+}
+
+let state = load();
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(LS_KEY)); if(s && s.settings) return s; }catch(e){}
+  const s = DEFAULT_STATE(); localStorage.setItem(LS_KEY, JSON.stringify(s)); return s;
+}
+function save(){ state.meta.updated = new Date().toISOString(); localStorage.setItem(LS_KEY, JSON.stringify(state)); updateBadges(); refreshLastSave(); }
+
+/* -------------------- 工具函数 -------------------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function pct(n){ return (n*100).toFixed(n>=0.1||n===0?0:1)+"%"; }
+function fmtDate(iso){ try{ const d=new Date(iso); return d.toLocaleDateString("zh-CN",{month:"2-digit",day:"2-digit"})+" "+d.toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),1800); }
+function copyText(txt){ navigator.clipboard?.writeText(txt).then(()=>toast("已复制到剪贴板"),()=>toast("复制失败")); }
+
+const INTENT_LABEL = {informational:"信息型",commercial:"商业调研",comparison:"对比型",transactional:"交易型"};
+const INTENT_TAG = {informational:"cyan",commercial:"indigo",comparison:"violet",transactional:"green"};
+const PRIO_LABEL = {high:"高",medium:"中",low:"低"};
+const PRIO_TAG = {high:"red",medium:"yellow",low:"gray"};
+const QSTATUS = {untargeted:"未覆盖",targeted:"内容规划中",published:"已发布",cited:"已被引用"};
+const QSTATUS_TAG = {untargeted:"gray",targeted:"amber",published:"indigo",cited:"green"};
+const CSTATUS = {idea:"选题",drafting:"撰写中",review:"待审/优化",published:"已发布"};
+const CSTATUS_TAG = {idea:"gray",drafting:"amber",review:"cyan",published:"green"};
+const TSTATUS = {todo:"待办",doing:"进行中",done:"已完成"};
+
+/* -------------------- 指标计算 -------------------- */
+function calcMetrics(){
+  const logs = state.monitoring;
+  const total = logs.length;
+  const mentioned = logs.filter(l=>l.mentioned).length;
+  const cited = logs.filter(l=>l.cited).length;
+  const compMentions = logs.reduce((s,l)=>s+(Number(l.comp)||0),0);
+  const presence = total? mentioned/total : 0;
+  const citation = total? cited/total : 0;
+  const sov = (mentioned+compMentions)? mentioned/(mentioned+compMentions) : 0;
+  const positions = logs.filter(l=>l.mentioned && Number(l.position)>0).map(l=>Number(l.position));
+  const avgPos = positions.length? positions.reduce((a,b)=>a+b,0)/positions.length : 0;
+  const sentiment = {pos:0,neu:0,neg:0}; logs.forEach(l=>{ if(l.mentioned && l.sentiment) sentiment[l.sentiment]=(sentiment[l.sentiment]||0)+1; });
+  const engines = {};
+  logs.forEach(l=>{ const e=l.engine||"其他"; engines[e]=engines[e]||{total:0,mentioned:0,cited:0}; engines[e].total++; if(l.mentioned)engines[e].mentioned++; if(l.cited)engines[e].cited++; });
+  // coverage & content
+  const q = state.queries;
+  const targeted = q.filter(x=>x.status!=="untargeted").length;
+  const coverage = q.length? targeted/q.length : 0;
+  const pubContent = state.content.filter(c=>c.status==="published").length;
+  const tasks = state.tasks; const doneT = tasks.filter(t=>t.status==="done").length;
+  const taskRate = tasks.length? doneT/tasks.length : 0;
+  // GEO score
+  const score = Math.round(100*( 0.25*coverage + 0.20*Math.min(1,pubContent/8) + 0.25*Math.min(1,presence/0.25) + 0.15*Math.min(1,citation/0.15) + 0.15*taskRate ));
+  return {total,mentioned,cited,presence,citation,sov,avgPos,sentiment,engines,coverage,targeted,pubContent,taskRate,doneT,score,
+    scoreParts:{coverage,content:Math.min(1,pubContent/8),presence:Math.min(1,presence/0.25),citation:Math.min(1,citation/0.15),task:taskRate}};
+}
+
+/* -------------------- SVG 图表 -------------------- */
+function gauge(score){
+  const r=52, c=2*Math.PI*r, off=c*(1-score/100);
+  const col = score>=66?"var(--green)":score>=33?"var(--accent)":"var(--red)";
+  return `<svg width="132" height="132" viewBox="0 0 132 132">
+    <circle cx="66" cy="66" r="${r}" fill="none" stroke="var(--surface3)" stroke-width="12"/>
+    <circle cx="66" cy="66" r="${r}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 66 66)" style="transition:stroke-dashoffset .6s"/>
+    <text x="66" y="62" text-anchor="middle" font-size="30" font-weight="800" fill="var(--text)">${score}</text>
+    <text x="66" y="82" text-anchor="middle" font-size="11" fill="var(--muted)">GEO 综合分</text>
+  </svg>`;
+}
+function donut(parts){ // parts: [{v,color,label}]
+  const tot = parts.reduce((s,p)=>s+p.v,0);
+  if(!tot) return `<div class="empty" style="padding:18px">暂无情绪数据</div>`;
+  let acc=0; const r=42,c=2*Math.PI*r; let segs="";
+  parts.forEach(p=>{ const frac=p.v/tot; const len=c*frac; segs+=`<circle cx="60" cy="60" r="${r}" fill="none" stroke="${p.color}" stroke-width="16" stroke-dasharray="${len} ${c-len}" stroke-dashoffset="${-acc}" transform="rotate(-90 60 60)"/>`; acc+=len; });
+  const leg = parts.map(p=>`<div class="sl"><span><span class="tag" style="background:${p.color};color:#0b1020;border:none">&nbsp;</span> ${p.label}</span><b>${p.v} · ${pct(p.v/tot)}</b></div>`).join("");
+  return `<div class="gauge-wrap"><svg width="120" height="120" viewBox="0 0 120 120">${segs}<circle cx="60" cy="60" r="30" fill="var(--surface)"/><text x="60" y="64" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text)">${tot}</text></svg><div class="scorelegend" style="flex:1">${leg}</div></div>`;
+}
+function bar(label,frac,val,color){ color=color||"linear-gradient(90deg,var(--primary),var(--accent))"; return `<div class="bar-row"><div class="bl">${esc(label)}</div><div class="bt"><i style="width:${Math.max(2,Math.min(100,frac*100))}%;background:${color}"></i></div><div class="bv">${val}</div></div>`; }
+
+/* -------------------- 视图路由 -------------------- */
+const VIEWS = {
+  dashboard:{t:"总览",s:"GEO 作战驾驶舱",render:renderDashboard},
+  strategy:{t:"战略地图",s:"GEO 方法论 · 引擎机制 · 机会缺口",render:renderStrategy},
+  queries:{t:"提问雷达",s:"买家在 AI 里问什么 · 需求与覆盖",render:renderQueries},
+  content:{t:"内容工厂",s:"可被 AI 引用的内容流水线",render:renderContent},
+  monitoring:{t:"引擎监控",s:"跨引擎追踪你的可见度与声量",render:renderMonitoring},
+  competitors:{t:"竞品对标",s:"对手定位 · 缺口 · 差异化打法",render:renderCompetitors},
+  tasks:{t:"执行看板",s:"GEO 运营任务与节奏",render:renderTasks},
+  settings:{t:"设置",s:"品牌信息 · 数据导入导出",render:renderSettings}
+};
+let currentView = "dashboard";
+function go(view){
+  currentView = view;
+  $$(".navitem").forEach(n=>n.classList.toggle("active",n.dataset.view===view));
+  $("#viewTitle").textContent = VIEWS[view].t;
+  $("#viewSub").textContent = VIEWS[view].s;
+  $("#view").innerHTML = VIEWS[view].render();
+  $("#view").scrollTop=0; window.scrollTo(0,0);
+  closeSidebar();
+}
+
+/* ============================================================
+   各视图渲染
+============================================================ */
+function renderDashboard(){
+  const m = calcMetrics();
+  const s = state.settings;
+  const weekTasks = state.tasks.filter(t=>t.status!=="done" && (t.cadence==="每日"||t.cadence==="每周"||t.cadence==="一次性")).slice(0,6);
+  const opps = REF.contentGaps.slice(0,4);
+  const contentCounts = {idea:0,drafting:0,review:0,published:0}; state.content.forEach(c=>contentCounts[c.status]++);
+  return `
+  <div class="grid" style="grid-template-columns:1.1fr 1fr;gap:16px" id="dashTop">
+    <div class="card">
+      <div class="accent-strip"></div>
+      <h3 class="ct">🚀 ${esc(s.brand)} · GEO 健康度</h3>
+      <p class="csub">综合分由「提问覆盖、已发布支柱内容、AI 呈现率、引用率、任务完成」加权得出。</p>
+      <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+        ${gauge(m.score)}
+        <div class="scorelegend" style="flex:1;min-width:200px">
+          ${dashScoreLine("提问覆盖率",m.scoreParts.coverage,"25%")}
+          ${dashScoreLine("支柱内容(目标8篇)",m.scoreParts.content,"20%")}
+          ${dashScoreLine("AI 呈现率(目标25%)",m.scoreParts.presence,"25%")}
+          ${dashScoreLine("AI 引用率(目标15%)",m.scoreParts.citation,"15%")}
+          ${dashScoreLine("任务完成率",m.scoreParts.task,"15%")}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="ct">📈 关键指标（来自引擎监控）</h3>
+      <p class="csub">${m.total? `已记录 ${m.total} 次跨引擎检测`:`尚无监控数据 — 去『引擎监控』记录第一批检测以激活这些指标`}</p>
+      <div class="kpis" style="grid-template-columns:repeat(2,1fr)">
+        ${kpi("AI 呈现率",m.total?pct(m.presence):"—","品牌被提及的答案占比",m.presence,"📡")}
+        ${kpi("AI 引用率",m.total?pct(m.citation):"—","链接你域名的答案占比",m.citation,"🔗")}
+        ${kpi("声量占比 SoV",m.total?pct(m.sov):"—","你 vs 竞品的提及份额",m.sov,"⚔️")}
+        ${kpi("平均榜单位次",m.avgPos?("#"+m.avgPos.toFixed(1)):"—","出现在榜单时的平均序位",m.avgPos?Math.max(0,1-(m.avgPos-1)/9):0,"🏅")}
+      </div>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:16px">
+    ${kpi("提问覆盖",`${m.targeted}/${state.queries.length}`,"已纳入内容规划的买家提问",m.coverage,"🎯")}
+    ${kpi("已发布内容",`${m.pubContent}`,`流水线共 ${state.content.length} 篇`,Math.min(1,m.pubContent/8),"🏭")}
+    ${kpi("监控记录",`${m.total}`,"跨引擎检测累计条数",Math.min(1,m.total/40),"📊")}
+    ${kpi("任务完成",`${m.doneT}/${state.tasks.length}`,"GEO 运营任务",m.taskRate,"✅")}
+  </div>
+
+  <div class="twocol" style="margin-top:16px">
+    <div class="card">
+      <h3 class="ct">📅 本周聚焦</h3>
+      <p class="csub">来自执行看板的高优/周常任务。<a data-act="go" data-view="tasks" href="javascript:">打开看板 →</a></p>
+      ${weekTasks.length? `<ul class="list-clean">${weekTasks.map(t=>`
+        <li class="chk" data-act="toggleTask" data-id="${t.id}">
+          <div class="box">${t.status==="done"?"✓":""}</div>
+          <div class="txt" style="flex:1">${esc(t.title)} <span class="tag ${PRIO_TAG[t.priority]}" style="margin-left:4px">${PRIO_LABEL[t.priority]}</span> <span class="tag gray">${esc(t.cadence)}</span></div>
+        </li>`).join("")}</ul>` : `<div class="empty">本周任务已清空 🎉</div>`}
+    </div>
+    <div class="card">
+      <h3 class="ct">🏭 内容流水线</h3>
+      <p class="csub">从选题到发布的内容数量分布。</p>
+      <div class="pipeline">
+        ${["idea","drafting","review","published"].map(k=>`<div class="pstage"><div class="pn" style="color:${k==='published'?'var(--green)':'var(--text)'}">${contentCounts[k]}</div><div class="ps">${CSTATUS[k]}</div></div>`).join("")}
+      </div>
+      <h3 class="ct" style="margin-top:18px">💡 待占领的内容缺口</h3>
+      <p class="csub">竞品尚无权威 AI 可引内容的高机会点。</p>
+      <ul class="list-clean">${opps.map(o=>`<li style="padding:7px 0;border-bottom:1px dashed var(--border);font-size:12.5px"><b style="color:var(--accent2)">机会 ▸</b> ${esc(o.o.slice(0,86))}…</li>`).join("")}</ul>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 class="ct">🧭 GEO 核心打法（速记）</h3>
+    <p class="csub">把这五条贴在墙上——研究证实的最高杠杆。<a data-act="go" data-view="strategy" href="javascript:">查看完整战略地图 →</a></p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+      ${REF.principles.slice(0,5).map((p,i)=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:13px"><div style="font-weight:800;font-size:13px;margin-bottom:5px"><span class="tag indigo">${i+1}</span> ${esc(p.t)}</div><div style="font-size:12px;color:var(--muted)">${esc(p.d.slice(0,110))}…</div></div>`).join("")}
+    </div>
+  </div>`;
+}
+function dashScoreLine(label,frac,weight){ return `<div class="sl"><span>${label} <span class="tag gray">权重${weight}</span></span><b>${pct(frac)}</b></div>`; }
+function kpi(label,val,sub,frac,ic){ return `<div class="kpi"><span class="ic">${ic}</span><div class="kl">${label}</div><div class="kv">${val}</div><div class="kx">${sub}</div><div class="kbar"><i style="width:${Math.max(0,Math.min(100,(frac||0)*100))}%"></i></div></div>`; }
+
+/* ---------- 战略地图 ---------- */
+function renderStrategy(){
+  const cf = REF.citationFactors.slice().sort((a,b)=>impactRank(b.impact)-impactRank(a.impact));
+  return `
+  <div class="sectionhead"><div><h2>🧭 GEO 战略地图</h2><p>这套打法基于 25.2 万次对照实验与普林斯顿/佐治亚理工 GEO 研究——熨衣板的内容与监控都围绕它展开。</p></div></div>
+
+  <div class="twocol">
+    <div class="card">
+      <h3 class="ct">🎯 引用因子排行（按影响力）</h3>
+      <p class="csub">想被 AI 引用，优先做"极高/高"的因子。</p>
+      ${cf.map((f,i)=>`<div class="factor-row">
+        <div class="factor-rank">${i+1}</div>
+        <div style="flex:1">
+          <div style="font-weight:800;font-size:13.5px;margin-bottom:3px">${esc(f.f)} <span class="tag ${impactTag(f.impact)}" style="margin-left:4px">${f.impact}</span></div>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:4px">${esc(f.why)}</div>
+          <div style="font-size:12.5px"><b style="color:var(--accent2)">怎么做：</b>${esc(f.how)}</div>
+        </div>
+      </div>`).join("")}
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3 class="ct">📐 八大核心原则</h3>
+        ${REF.principles.map((p,i)=>`<details class="acc"><summary><span class="tag indigo">${i+1}</span> ${esc(p.t)}<span class="chev">▸</span></summary><div class="body"><p>${esc(p.d)}</p></div></details>`).join("")}
+      </div>
+      <div class="card">
+        <h3 class="ct">📄 最易被引的内容格式</h3>
+        <p class="csub">熨衣板优先做清单、对比表、FAQ。</p>
+        ${REF.contentFormats.map(f=>`<div style="padding:9px 0;border-bottom:1px dashed var(--border)"><div style="font-weight:700;font-size:13px">${esc(f.f)}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(f.w)}</div></div>`).join("")}
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 class="ct">🤖 五大引擎选源机制（按引擎定制打法）</h3>
+    <p class="csub">不同引擎取材逻辑不同——Perplexity 重 Reddit、ChatGPT 重共识、Google 重多模态、Claude 重结构化。</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+      ${REF.engines.map(e=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:13px"><div style="font-weight:800;font-size:13.5px;margin-bottom:6px;color:var(--primary2)">${esc(e.n)}</div><div style="font-size:12px;color:var(--muted)">${esc(e.d)}</div></div>`).join("")}
+    </div>
+  </div>
+
+  <div class="twocol" style="margin-top:16px">
+    <div class="card">
+      <h3 class="ct">💡 7 大内容缺口（高机会）</h3>
+      <p class="csub">竞品尚无权威 AI 可引内容的地方——优先占领。</p>
+      ${REF.contentGaps.map((g,i)=>`<details class="acc"><summary><span class="tag amber">${i+1}</span> ${esc(g.g.slice(0,52))}…<span class="chev">▸</span></summary><div class="body"><p><b style="color:var(--text)">缺口：</b>${esc(g.g)}</p><p><b style="color:var(--accent2)">机会：</b>${esc(g.o)}</p></div></details>`).join("")}
+    </div>
+    <div class="card">
+      <h3 class="ct">⚡ 7 条差异化打法</h3>
+      <p class="csub">在 AI 答案里把自己做成"被引用的那一个"。</p>
+      <ol style="margin:0;padding-left:18px">${REF.differentiationAngles.map(a=>`<li style="margin-bottom:11px;font-size:12.5px;line-height:1.6">${esc(a)}</li>`).join("")}</ol>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 class="ct">✅ 单页 GEO 优化清单（20 点）</h3>
+    <p class="csub">每发一篇内容，对照这 20 条逐项检查（每篇内容在『内容工厂』里有独立可勾选清单）。</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px">
+      ${REF.checklist.map((c,i)=>`<div style="display:flex;gap:9px;padding:7px 8px;font-size:12.5px"><span class="tag green" style="flex:0 0 auto">${i+1}</span><span>${esc(c)}</span></div>`).join("")}
+    </div>
+  </div>`;
+}
+function impactRank(x){ return x==="极高"?3:x==="高"?2:x==="中"?1:0; }
+function impactTag(x){ return x==="极高"?"red":x==="高"?"amber":x==="中"?"cyan":"gray"; }
+
+/* ---------- 提问雷达 ---------- */
+let qFilter={segment:"",intent:"",priority:"",status:"",kw:""};
+function renderQueries(){
+  const segs=[...new Set(state.queries.map(q=>q.segment))];
+  let rows = state.queries.filter(q=>(!qFilter.segment||q.segment===qFilter.segment)&&(!qFilter.intent||q.intent===qFilter.intent)&&(!qFilter.priority||q.priority===qFilter.priority)&&(!qFilter.status||q.status===qFilter.status)&&(!qFilter.kw||q.query.toLowerCase().includes(qFilter.kw.toLowerCase())));
+  const m=calcMetrics();
+  return `
+  <div class="sectionhead">
+    <div><h2>🎯 提问雷达</h2><p>买家在 ChatGPT/Perplexity 里真实会问的话。把高优提问 → 规划成内容，逐步提高覆盖率。</p></div>
+    <div class="spacer"></div>
+    <button class="btn primary" data-act="addQuery">＋ 新增提问</button>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:16px">
+    ${kpi("提问总数",state.queries.length,"已覆盖买家需求面",1,"🎯")}
+    ${kpi("覆盖率",pct(m.coverage),`${m.targeted} 条已进入内容规划`,m.coverage,"📈")}
+    ${kpi("已发布覆盖",state.queries.filter(q=>q.status==="published"||q.status==="cited").length,"已有上线内容承接",0.5,"🏭")}
+    ${kpi("高优未覆盖",state.queries.filter(q=>q.priority==="high"&&q.status==="untargeted").length,"应优先排产的提问",0.3,"🔥")}
+  </div>
+
+  <div class="filters">
+    <span class="fl">筛选：</span>
+    <select class="mini-select" data-act="qf" data-k="segment"><option value="">全部细分</option>${segs.map(s=>`<option ${qFilter.segment===s?"selected":""}>${esc(s)}</option>`).join("")}</select>
+    <select class="mini-select" data-act="qf" data-k="intent"><option value="">全部意图</option>${Object.keys(INTENT_LABEL).map(k=>`<option value="${k}" ${qFilter.intent===k?"selected":""}>${INTENT_LABEL[k]}</option>`).join("")}</select>
+    <select class="mini-select" data-act="qf" data-k="priority"><option value="">全部优先级</option>${Object.keys(PRIO_LABEL).map(k=>`<option value="${k}" ${qFilter.priority===k?"selected":""}>${PRIO_LABEL[k]}</option>`).join("")}</select>
+    <select class="mini-select" data-act="qf" data-k="status"><option value="">全部状态</option>${Object.keys(QSTATUS).map(k=>`<option value="${k}" ${qFilter.status===k?"selected":""}>${QSTATUS[k]}</option>`).join("")}</select>
+    <input class="mini-select" style="width:160px" placeholder="搜索关键词…" data-act="qkw" value="${esc(qFilter.kw)}">
+    <span class="spacer" style="flex:1"></span>
+    <span style="font-size:12px;color:var(--muted)">共 ${rows.length} 条</span>
+  </div>
+
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th style="min-width:280px">买家提问（英文）</th><th>意图</th><th>人群</th><th>细分</th><th>优先级</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      ${rows.length? rows.map(q=>`<tr>
+        <td><div style="font-weight:600">${esc(q.query)}</div><div style="font-size:11.5px;color:var(--muted2);margin-top:3px">${esc(q.note)}</div></td>
+        <td><span class="tag ${INTENT_TAG[q.intent]||'gray'}">${INTENT_LABEL[q.intent]||q.intent}</span></td>
+        <td style="font-size:12px;color:var(--muted)">${esc(q.persona)}</td>
+        <td><span class="tag gray">${esc(q.segment)}</span></td>
+        <td><select class="mini-select" data-act="qprio" data-id="${q.id}">${Object.keys(PRIO_LABEL).map(k=>`<option value="${k}" ${q.priority===k?"selected":""}>${PRIO_LABEL[k]}</option>`).join("")}</select></td>
+        <td><select class="mini-select" data-act="qstatus" data-id="${q.id}">${Object.keys(QSTATUS).map(k=>`<option value="${k}" ${q.status===k?"selected":""}>${QSTATUS[k]}</option>`).join("")}</select></td>
+        <td style="white-space:nowrap"><button class="btn sm" data-act="qToContent" data-id="${q.id}" title="据此创建内容">→内容</button> <button class="btn sm danger" data-act="qDel" data-id="${q.id}">删</button></td>
+      </tr>`).join("") : `<tr><td colspan="7"><div class="empty">没有匹配的提问</div></td></tr>`}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="twocol" style="margin-top:16px">
+    <div class="card">
+      <h3 class="ct">👥 买家画像（6 类）</h3>
+      ${REF.personas.map(p=>`<details class="acc"><summary>${esc(p.n)}<span class="chev">▸</span></summary><div class="body"><p>${esc(p.d)}</p><div style="font-size:12px"><b style="color:var(--red)">痛点：</b>${p.pain.map(x=>`<span class="tag red" style="margin:2px">${esc(x)}</span>`).join("")}</div><div style="font-size:12px;margin-top:8px"><b style="color:var(--green)">关注：</b>${p.pri.map(x=>`<span class="tag green" style="margin:2px">${esc(x)}</span>`).join("")}</div></div></details>`).join("")}
+    </div>
+    <div class="card">
+      <h3 class="ct">🧩 产品属性 & 细分</h3>
+      <p class="csub">买家最在意的卖点——写内容时务必量化它们。</p>
+      ${REF.attributes.map(a=>`<div style="padding:8px 0;border-bottom:1px dashed var(--border)"><div style="font-weight:700;font-size:12.5px">${esc(a.a)}</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px">${esc(a.w)}</div></div>`).join("")}
+      <h3 class="ct" style="margin-top:16px">📦 5 大市场细分</h3>
+      <div class="chip-row">${REF.segments.map(s=>`<span class="tag indigo">${esc(s.s)}</span>`).join("")}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- 内容工厂 ---------- */
+function renderContent(){
+  const cols=["idea","drafting","review","published"];
+  return `
+  <div class="sectionhead">
+    <div><h2>🏭 内容工厂</h2><p>把研究里 8 个支柱模板做成可上线、可被 AI 引用的内容。拖动卡片切换阶段。</p></div>
+    <div class="spacer"></div>
+    <button class="btn" data-act="showPrompts">📋 AI 写作指令库</button>
+    <button class="btn primary" data-act="addContent">＋ 新增内容</button>
+  </div>
+
+  <div class="kanban" id="contentKanban">
+    ${cols.map(col=>{
+      const items=state.content.filter(c=>c.status===col);
+      return `<div class="kcol" data-col="${col}" data-kind="content">
+        <div class="kh"><span class="tag ${CSTATUS_TAG[col]}">${CSTATUS[col]}</span><span class="cnt">${items.length}</span></div>
+        ${items.map(c=>{
+          const doneN=(c.done||[]).length, tot=REF.checklist.length, p=Math.round(doneN/tot*100);
+          return `<div class="kcard" draggable="true" data-id="${c.id}" data-kind="content">
+            <div class="kt">${esc(c.title)}</div>
+            <div style="font-size:11px;color:var(--muted)">🎯 ${esc(c.q)}</div>
+            <div class="kmeta"><span class="tag gray">${esc(c.type)}</span><span class="tag cyan">${esc(c.channel||"—")}</span></div>
+            <div class="kbar" style="height:5px;border-radius:5px;background:var(--surface3);margin-top:9px;overflow:hidden"><i style="display:block;height:100%;width:${p}%;background:${p===100?'var(--green)':'linear-gradient(90deg,var(--primary),var(--accent))'}"></i></div>
+            <div style="font-size:10.5px;color:var(--muted2);margin-top:4px">GEO 清单 ${doneN}/${tot}</div>
+            <div class="krow"><button class="btn sm" data-act="openContent" data-id="${c.id}">打开</button><button class="btn sm danger" data-act="cDel" data-id="${c.id}">删</button></div>
+          </div>`;
+        }).join("")}
+      </div>`;
+    }).join("")}
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 class="ct">📚 8 个支柱内容模板（研究版）</h3>
+    <p class="csub">点开看大纲、GEO 技巧与建议的 schema；可一键加入流水线。</p>
+    ${REF.templates.map((t,i)=>`<details class="acc"><summary><span class="tag indigo">${i+1}</span> ${esc(t.title)} <span class="tag amber" style="margin-left:4px">${esc(t.type)}</span><span class="chev">▸</span></summary>
+      <div class="body">
+        <div class="info-line"><span class="il">目标提问</span><span>${esc(t.q)}</span></div>
+        <div class="info-line"><span class="il">建议 Schema</span><span>${esc(t.schema)}</span></div>
+        <div style="margin-top:10px;font-weight:700;font-size:12.5px">内容大纲</div>
+        <ol style="margin:6px 0;padding-left:18px;font-size:12.5px">${t.outline.map(o=>`<li style="margin-bottom:4px">${esc(o)}</li>`).join("")}</ol>
+        <div style="margin-top:8px;font-weight:700;font-size:12.5px;color:var(--accent2)">GEO 技巧</div>
+        <ul style="margin:6px 0;padding-left:18px;font-size:12.5px">${t.tips.map(o=>`<li style="margin-bottom:4px">${esc(o)}</li>`).join("")}</ul>
+        <button class="btn sm primary" data-act="tplToContent" data-i="${i}" style="margin-top:6px">＋ 加入流水线</button>
+      </div>
+    </details>`).join("")}
+  </div>`;
+}
+
+/* ---------- 引擎监控 ---------- */
+let mFilter={engine:""};
+function renderMonitoring(){
+  const m=calcMetrics();
+  const engineNames=["ChatGPT","Perplexity","Gemini/AI Overviews","Copilot","Claude"];
+  let logs=state.monitoring.filter(l=>!mFilter.engine||l.engine===mFilter.engine).slice().reverse();
+  const engBars=Object.keys(m.engines).map(e=>{const d=m.engines[e];return bar(e,d.total?d.mentioned/d.total:0,`${d.mentioned}/${d.total}`,"linear-gradient(90deg,var(--cyan),var(--primary))");}).join("")||`<div class="empty" style="padding:14px">暂无数据</div>`;
+  return `
+  <div class="sectionhead">
+    <div><h2>📡 引擎监控</h2><p>定期把测试提问喂给各 AI 引擎，记录是否提及/引用你、位次与情绪——所有 KPI 由此算出。</p></div>
+    <div class="spacer"></div>
+    <button class="btn" data-act="showTestPrompts">🧪 测试提问面板</button>
+    <button class="btn primary" data-act="addLog">＋ 记录检测</button>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:16px">
+    ${kpi("检测条数",m.total,"累计记录",Math.min(1,m.total/40),"📊")}
+    ${kpi("AI 呈现率",m.total?pct(m.presence):"—","目标 ≥25%",m.presence,"📡")}
+    ${kpi("AI 引用率",m.total?pct(m.citation):"—","目标 ≥15%",m.citation,"🔗")}
+    ${kpi("声量占比",m.total?pct(m.sov):"—","你 vs 竞品",m.sov,"⚔️")}
+    ${kpi("平均位次",m.avgPos?("#"+m.avgPos.toFixed(1)):"—","榜单平均序位",m.avgPos?Math.max(0,1-(m.avgPos-1)/9):0,"🏅")}
+  </div>
+
+  <div class="twocol" style="margin-bottom:16px">
+    <div class="card"><h3 class="ct">📶 各引擎呈现率</h3><p class="csub">不同引擎取材不同，分开看更准。</p>${engBars}</div>
+    <div class="card"><h3 class="ct">😊 提及情绪分布</h3><p class="csub">正面/中性 ≥90% 为健康。</p>${donut([{v:m.sentiment.pos,color:"var(--green)",label:"正面"},{v:m.sentiment.neu,color:"var(--muted)",label:"中性"},{v:m.sentiment.neg,color:"var(--red)",label:"负面"}])}</div>
+  </div>
+
+  <div class="filters">
+    <span class="fl">筛选引擎：</span>
+    <select class="mini-select" data-act="mf"><option value="">全部</option>${engineNames.map(e=>`<option ${mFilter.engine===e?"selected":""}>${esc(e)}</option>`).join("")}</select>
+    <span class="spacer" style="flex:1"></span><span style="font-size:12px;color:var(--muted)">共 ${logs.length} 条</span>
+  </div>
+  <div class="tblwrap">
+    <table class="tbl">
+      <thead><tr><th>日期</th><th>引擎</th><th style="min-width:220px">提问</th><th>提及</th><th>引用</th><th>位次</th><th>情绪</th><th>竞品数</th><th>操作</th></tr></thead>
+      <tbody>
+      ${logs.length? logs.map(l=>`<tr>
+        <td style="font-size:11.5px;color:var(--muted);white-space:nowrap">${esc(l.date||"")}</td>
+        <td><span class="tag indigo">${esc(l.engine)}</span></td>
+        <td style="font-size:12px">${esc(l.prompt)}${l.notes?`<div style="font-size:11px;color:var(--muted2);margin-top:2px">${esc(l.notes)}</div>`:""}</td>
+        <td>${l.mentioned?`<span class="tag green">是</span>`:`<span class="tag gray">否</span>`}</td>
+        <td>${l.cited?`<span class="tag green">是</span>`:`<span class="tag gray">否</span>`}</td>
+        <td>${l.position?("#"+l.position):"—"}</td>
+        <td>${l.sentiment?`<span class="tag ${l.sentiment==='pos'?'green':l.sentiment==='neg'?'red':'gray'}">${l.sentiment==='pos'?'正':l.sentiment==='neg'?'负':'中'}</span>`:"—"}</td>
+        <td>${l.comp||0}</td>
+        <td><button class="btn sm danger" data-act="logDel" data-id="${l.id}">删</button></td>
+      </tr>`).join("") : `<tr><td colspan="9"><div class="empty"><div class="big">📡</div>还没有监控记录<br><span style="font-size:12px">点右上『记录检测』，或先打开『测试提问面板』把提问喂给 ChatGPT/Perplexity</span></div></td></tr>`}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 class="ct">📏 7 大监控指标定义与目标</h3>
+    ${REF.metrics.map(x=>`<div class="info-line"><span class="il" style="min-width:150px">${esc(x.m)}</span><span><div style="font-size:12.5px">${esc(x.d)}</div><div style="font-size:12px;color:var(--green);margin-top:3px"><b>目标：</b>${esc(x.target)}</div></span></div>`).join("")}
+  </div>
+
+  <div class="twocol" style="margin-top:16px">
+    <div class="card"><h3 class="ct">🛠️ 推荐工具（免费 → 付费）</h3>${REF.tools.map(t=>`<div style="padding:8px 0;border-bottom:1px dashed var(--border)"><div style="font-weight:700;font-size:12.5px">${esc(t.n)}</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px">${esc(t.u)}</div></div>`).join("")}</div>
+    <div class="card"><h3 class="ct">🔬 6 种追踪方法</h3>${REF.methods.map(t=>`<details class="acc"><summary>${esc(t.m)}<span class="chev">▸</span></summary><div class="body"><p>${esc(t.d)}</p></div></details>`).join("")}</div>
+  </div>`;
+}
+
+/* ---------- 竞品对标 ---------- */
+function renderCompetitors(){
+  return `
+  <div class="sectionhead">
+    <div><h2>⚔️ 竞品对标</h2><p>欧美熨衣板主要对手的定位、优劣与价格带——找它们在 AI 里的弱点（站外内容缺失）下手。</p></div>
+    <div class="spacer"></div>
+    <button class="btn primary" data-act="addComp">＋ 新增竞品</button>
+  </div>
+
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px">
+    ${state.competitors.map(c=>`<div class="card tight">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h3 class="ct" style="margin:0">${esc(c.brand)}</h3><span class="tag amber" style="margin-left:auto">${esc(c.price)}</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:9px">${esc(c.positioning)}</div>
+      <div style="font-size:12px;margin-bottom:6px"><b style="color:var(--green)">优势 ▸</b> ${esc(c.strengths)}</div>
+      <div style="font-size:12px;margin-bottom:9px"><b style="color:var(--red)">弱点 ▸</b> ${esc(c.weaknesses)}</div>
+      <div style="display:flex;gap:6px"><button class="btn sm" data-act="editComp" data-id="${c.id}">编辑</button><button class="btn sm danger" data-act="compDel" data-id="${c.id}">删</button></div>
+    </div>`).join("")}
+  </div>`;
+}
+
+/* ---------- 执行看板 ---------- */
+function renderTasks(){
+  const cols=["todo","doing","done"];
+  const byCad={};REF.cadence.forEach(c=>{byCad[c.f]=byCad[c.f]||[];byCad[c.f].push(c);});
+  return `
+  <div class="sectionhead">
+    <div><h2>✅ 执行看板</h2><p>把 GEO 运营落到每天/每周/每月。拖动卡片改状态。</p></div>
+    <div class="spacer"></div>
+    <button class="btn primary" data-act="addTask">＋ 新增任务</button>
+  </div>
+
+  <div class="kanban" id="taskKanban">
+    ${cols.map(col=>{
+      const items=state.tasks.filter(t=>t.status===col);
+      const colColor=col==="done"?"green":col==="doing"?"amber":"gray";
+      return `<div class="kcol" data-col="${col}" data-kind="task">
+        <div class="kh"><span class="tag ${colColor}">${TSTATUS[col]}</span><span class="cnt">${items.length}</span></div>
+        ${items.map(t=>`<div class="kcard" draggable="true" data-id="${t.id}" data-kind="task">
+          <div class="kt">${esc(t.title)}</div>
+          <div class="kmeta"><span class="tag ${PRIO_TAG[t.priority]}">${PRIO_LABEL[t.priority]}</span><span class="tag gray">${esc(t.cadence)}</span>${t.note?`<span class="tag cyan">${esc(t.note)}</span>`:""}</div>
+          <div class="krow"><button class="btn sm danger" data-act="taskDel" data-id="${t.id}">删</button></div>
+        </div>`).join("")}
+      </div>`;
+    }).join("")}
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 class="ct">🔁 运营节奏 SOP（每日 / 每周 / 每月 / 每季）</h3>
+    <p class="csub">按这个节奏跑，GEO 才能持续滚动。研究里的标准作业流程。</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">
+      ${["每日","每周","每月","每季"].map(f=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:13px">
+        <div style="font-weight:800;font-size:13px;margin-bottom:8px"><span class="tag ${f==='每日'?'red':f==='每周'?'amber':f==='每月'?'cyan':'violet'}">${f}</span></div>
+        <ul style="margin:0;padding-left:16px;font-size:12px;color:var(--muted)">${(byCad[f]||[]).map(c=>`<li style="margin-bottom:7px">${esc(c.a)}</li>`).join("")}</ul>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+
+/* ---------- 设置 ---------- */
+function renderSettings(){
+  const s=state.settings;
+  return `
+  <div class="sectionhead"><div><h2>⚙️ 设置</h2><p>品牌信息会用于看板与测试提问中的 [BRAND] 占位。所有数据仅存本机浏览器。</p></div></div>
+  <div class="twocol">
+    <div class="card">
+      <h3 class="ct">🏷️ 品牌信息</h3>
+      <div class="field"><label>品牌名 Brand</label><input class="inp" id="set-brand" value="${esc(s.brand)}"></div>
+      <div class="field" style="margin-top:11px"><label>网站域名 Domain</label><input class="inp" id="set-domain" value="${esc(s.domain)}"></div>
+      <div class="field" style="margin-top:11px"><label>渠道 Channels</label><input class="inp" id="set-channels" value="${esc(s.channels)}"></div>
+      <div class="field" style="margin-top:11px"><label>目标市场 Market</label><input class="inp" id="set-market" value="${esc(s.market)}"></div>
+      <button class="btn primary" data-act="saveSettings" style="margin-top:14px">保存</button>
+    </div>
+    <div class="card">
+      <h3 class="ct">💾 数据管理</h3>
+      <p class="csub">数据保存在浏览器 localStorage。导出可在换设备/换浏览器时迁移。</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn" data-act="exportData">⬇️ 导出数据（JSON 文件）</button>
+        <button class="btn" data-act="importData">⬆️ 导入数据（JSON 文件）</button>
+        <button class="btn" data-act="copyData">📋 复制数据到剪贴板</button>
+        <hr style="border:none;border-top:1px solid var(--border);margin:6px 0">
+        <button class="btn danger" data-act="resetData">♻️ 恢复出厂（重置全部数据）</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+      <div style="margin-top:14px;font-size:12px;color:var(--muted2)">
+        当前数据量：提问 ${state.queries.length} · 内容 ${state.content.length} · 监控 ${state.monitoring.length} · 竞品 ${state.competitors.length} · 任务 ${state.tasks.length}<br>
+        创建：${fmtDate(state.meta.created)} · 更新：${fmtDate(state.meta.updated)}
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3 class="ct">📖 这套系统怎么用（30 秒上手）</h3>
+    <ol style="margin:6px 0;padding-left:18px;font-size:13px;line-height:1.8">
+      <li><b>设置</b>：填好品牌名与域名。</li>
+      <li><b>战略地图</b>：先读"引用因子排行"和"引擎机制"，建立打法认知。</li>
+      <li><b>提问雷达</b>：把高优提问标为"内容规划中"，决定先做哪些内容。</li>
+      <li><b>内容工厂</b>：用 8 个支柱模板 + "AI 写作指令库"快速产出，对照 20 点 GEO 清单逐项打勾，发布后改状态为"已发布"。</li>
+      <li><b>引擎监控</b>：每周/每月把测试提问喂给各 AI，记录结果——驾驶舱的呈现率/引用率/SoV 会自动更新。</li>
+      <li><b>执行看板</b>：按每日/每周/每月 SOP 推进，持续滚动。</li>
+    </ol>
+  </div>`;
+}
+
+/* ============================================================
+   弹窗 & 表单
+============================================================ */
+function openModal(title,bodyHTML,footHTML){
+  $("#modal").innerHTML = `<div class="mh"><h3>${esc(title)}</h3><div class="x" data-act="closeModal">×</div></div><div class="mb">${bodyHTML}</div><div class="mf">${footHTML||`<button class="btn" data-act="closeModal">关闭</button>`}</div>`;
+  $("#modalBg").classList.add("show");
+}
+function closeModal(){ $("#modalBg").classList.remove("show"); }
+
+function modalQuery(q){
+  const segs=[...new Set(state.queries.map(x=>x.segment))];
+  const isNew=!q;
+  q=q||{query:"",intent:"informational",persona:"",segment:segs[0]||"小空间 / 紧凑可折",note:"",priority:"medium",status:"untargeted"};
+  openModal(isNew?"新增提问":"编辑提问",`
+    <div class="field"><label>买家提问（建议英文，贴近 AI 对话措辞）</label><input class="inp" id="m-query" value="${esc(q.query)}"></div>
+    <div class="frow">
+      <div class="field"><label>意图</label><select class="inp" id="m-intent">${Object.keys(INTENT_LABEL).map(k=>`<option value="${k}" ${q.intent===k?"selected":""}>${INTENT_LABEL[k]}</option>`).join("")}</select></div>
+      <div class="field"><label>优先级</label><select class="inp" id="m-prio">${Object.keys(PRIO_LABEL).map(k=>`<option value="${k}" ${q.priority===k?"selected":""}>${PRIO_LABEL[k]}</option>`).join("")}</select></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label>人群</label><input class="inp" id="m-persona" value="${esc(q.persona)}"></div>
+      <div class="field"><label>细分</label><input class="inp" id="m-segment" value="${esc(q.segment)}" list="seglist"><datalist id="seglist">${segs.map(s=>`<option value="${esc(s)}">`).join("")}</datalist></div>
+    </div>
+    <div class="field"><label>需求备注</label><textarea class="inp" id="m-note" rows="2">${esc(q.note)}</textarea></div>
+  `,`<button class="btn" data-act="closeModal">取消</button><button class="btn primary" data-act="saveQuery" data-id="${q.id||""}">保存</button>`);
+}
+
+function modalContent(c){
+  const isNew=!c;
+  c=c||{title:"",type:"买家指南 Buying guide",q:"",schema:"",channel:"独立站",url:"",owner:"",status:"idea",outline:[],tips:[],done:[]};
+  const chk = REF.checklist.map((item,i)=>`<div class="chk ${(c.done||[]).includes(i)?"on":""}" data-act="cChk" data-i="${i}"><div class="box">${(c.done||[]).includes(i)?"✓":""}</div><div class="txt">${esc(item)}</div></div>`).join("");
+  const doneN=(c.done||[]).length;
+  openModal(isNew?"新增内容":"内容详情 · GEO 清单",`
+    <div class="field"><label>标题</label><input class="inp" id="m-title" value="${esc(c.title)}"></div>
+    <div class="frow">
+      <div class="field"><label>类型</label><input class="inp" id="m-type" value="${esc(c.type)}"></div>
+      <div class="field"><label>阶段</label><select class="inp" id="m-status">${Object.keys(CSTATUS).map(k=>`<option value="${k}" ${c.status===k?"selected":""}>${CSTATUS[k]}</option>`).join("")}</select></div>
+    </div>
+    <div class="field"><label>目标提问</label><input class="inp" id="m-q" value="${esc(c.q)}"></div>
+    <div class="frow">
+      <div class="field"><label>渠道</label><input class="inp" id="m-channel" value="${esc(c.channel||"")}"></div>
+      <div class="field"><label>负责人</label><input class="inp" id="m-owner" value="${esc(c.owner||"")}"></div>
+    </div>
+    <div class="field"><label>上线 URL（可选）</label><input class="inp" id="m-url" value="${esc(c.url||"")}"></div>
+    ${c.outline&&c.outline.length?`<details class="acc" open><summary>📑 大纲 & GEO 技巧<span class="chev">▸</span></summary><div class="body"><div style="font-weight:700;font-size:12px;margin-bottom:4px">大纲</div><ol style="margin:0 0 8px;padding-left:18px;font-size:12px">${c.outline.map(o=>`<li style="margin-bottom:3px">${esc(o)}</li>`).join("")}</ol><div style="font-weight:700;font-size:12px;margin-bottom:4px;color:var(--accent2)">GEO 技巧</div><ul style="margin:0;padding-left:18px;font-size:12px">${(c.tips||[]).map(o=>`<li style="margin-bottom:3px">${esc(o)}</li>`).join("")}</ul></div></details>`:""}
+    <div class="field"><label>GEO 优化清单（${doneN}/${REF.checklist.length}）— 发布前逐项打勾</label><div id="chkWrap" style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:4px;max-height:240px;overflow:auto">${chk}</div></div>
+  `,`<button class="btn" data-act="closeModal">取消</button><button class="btn primary" data-act="saveContent" data-id="${c.id||""}">保存</button>`);
+}
+
+function modalLog(){
+  const engineNames=["ChatGPT","Perplexity","Gemini/AI Overviews","Copilot","Claude"];
+  const today=new Date().toLocaleDateString("zh-CN");
+  openModal("记录一次 AI 引擎检测",`
+    <div class="frow">
+      <div class="field"><label>日期</label><input class="inp" id="m-date" value="${esc(today)}"></div>
+      <div class="field"><label>引擎</label><select class="inp" id="m-engine">${engineNames.map(e=>`<option>${e}</option>`).join("")}</select></div>
+    </div>
+    <div class="field"><label>提问</label><input class="inp" id="m-prompt" list="tplist" placeholder="把提问粘到 AI 里跑，记录结果"><datalist id="tplist">${REF.testPrompts.map(p=>`<option value="${esc(p.replace(/\[BRAND\]/g,state.settings.brand))}">`).join("")}</datalist></div>
+    <div class="frow">
+      <div class="field"><label>是否提及你的品牌/产品？</label><select class="inp" id="m-mentioned"><option value="0">否</option><option value="1">是</option></select></div>
+      <div class="field"><label>是否引用你的域名链接？</label><select class="inp" id="m-cited"><option value="0">否</option><option value="1">是</option></select></div>
+    </div>
+    <div class="frow">
+      <div class="field"><label>榜单位次（无则留空）</label><input class="inp" id="m-position" type="number" min="1" placeholder="如 3"></div>
+      <div class="field"><label>情绪</label><select class="inp" id="m-sentiment"><option value="">—</option><option value="pos">正面</option><option value="neu">中性</option><option value="neg">负面</option></select></div>
+    </div>
+    <div class="field"><label>答案中被点名的竞品数量（用于算 SoV）</label><input class="inp" id="m-comp" type="number" min="0" value="0"></div>
+    <div class="field"><label>备注（被引来源域、竞品名、AI 说错的事实等）</label><textarea class="inp" id="m-notes" rows="2"></textarea></div>
+  `,`<button class="btn" data-act="closeModal">取消</button><button class="btn primary" data-act="saveLog">保存记录</button>`);
+}
+
+function modalComp(c){
+  const isNew=!c; c=c||{brand:"",positioning:"",strengths:"",weaknesses:"",price:"",sovTarget:15};
+  openModal(isNew?"新增竞品":"编辑竞品",`
+    <div class="frow">
+      <div class="field"><label>品牌</label><input class="inp" id="m-brand" value="${esc(c.brand)}"></div>
+      <div class="field"><label>价格带</label><input class="inp" id="m-price" value="${esc(c.price)}"></div>
+    </div>
+    <div class="field"><label>定位</label><textarea class="inp" id="m-pos" rows="2">${esc(c.positioning)}</textarea></div>
+    <div class="field"><label>优势</label><textarea class="inp" id="m-str" rows="2">${esc(c.strengths)}</textarea></div>
+    <div class="field"><label>弱点（你的机会）</label><textarea class="inp" id="m-wk" rows="2">${esc(c.weaknesses)}</textarea></div>
+  `,`<button class="btn" data-act="closeModal">取消</button><button class="btn primary" data-act="saveComp" data-id="${c.id||""}">保存</button>`);
+}
+
+function modalTask(){
+  openModal("新增任务",`
+    <div class="field"><label>任务</label><input class="inp" id="m-ttitle" placeholder="例如：发布『小空间最佳熨衣板』清单文"></div>
+    <div class="frow">
+      <div class="field"><label>优先级</label><select class="inp" id="m-tprio">${Object.keys(PRIO_LABEL).map(k=>`<option value="${k}" ${k==="medium"?"selected":""}>${PRIO_LABEL[k]}</option>`).join("")}</select></div>
+      <div class="field"><label>节奏/类型</label><input class="inp" id="m-tcad" value="一次性" list="cadlist"><datalist id="cadlist"><option>一次性</option><option>每日</option><option>每周</option><option>每月</option><option>每季</option></datalist></div>
+    </div>
+    <div class="field"><label>备注（可选）</label><input class="inp" id="m-tnote" value=""></div>
+  `,`<button class="btn" data-act="closeModal">取消</button><button class="btn primary" data-act="saveTask">添加</button>`);
+}
+
+function modalPrompts(){
+  openModal("AI 写作指令库（复制到 ChatGPT / Claude）",
+    REF.aiPrompts.map((p,i)=>`<div style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="tag indigo">${i+1}</span><b style="font-size:13px">${esc(p.p)}</b><button class="btn sm" data-act="copyPrompt" data-i="${i}" style="margin-left:auto">📋 复制</button></div>
+      <div class="copybox">${esc(p.t)}</div>
+    </div>`).join(""),
+    `<button class="btn" data-act="closeModal">关闭</button>`);
+}
+function modalTestPrompts(){
+  openModal("测试提问面板（喂给 AI 引擎做监控）",
+    `<p style="font-size:12.5px;color:var(--muted);margin-top:0">把下面提问粘到 ChatGPT/Perplexity/Gemini/Copilot/Claude 里跑（用无痕、关记忆、地区设欧美），记录是否提及你。[BRAND] 已替换为「${esc(state.settings.brand)}」。</p>
+    <div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn sm" data-act="copyAllTP">📋 复制全部</button></div>
+    <ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.9">${REF.testPrompts.map(p=>`<li>${esc(p.replace(/\[BRAND\]/g,state.settings.brand))}</li>`).join("")}</ol>`,
+    `<button class="btn" data-act="closeModal">关闭</button>`);
+}
+
+/* ============================================================
+   事件处理（委托）
+============================================================ */
+document.addEventListener("click",e=>{
+  const navi=e.target.closest(".navitem"); if(navi){ go(navi.dataset.view); return; }
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  const act=el.dataset.act, id=el.dataset.id;
+  switch(act){
+    case "go": go(el.dataset.view); break;
+    case "closeModal": closeModal(); break;
+    /* queries */
+    case "addQuery": modalQuery(null); break;
+    case "saveQuery": saveQuery(id); break;
+    case "qDel": if(confirm("删除该提问？")){ state.queries=state.queries.filter(q=>q.id!==id); save(); go("queries"); } break;
+    case "qToContent": qToContent(id); break;
+    /* content */
+    case "addContent": modalContent(null); break;
+    case "openContent": modalContent(state.content.find(c=>c.id===id)); break;
+    case "saveContent": saveContent(id); break;
+    case "cDel": if(confirm("删除该内容？")){ state.content=state.content.filter(c=>c.id!==id); save(); go("content"); } break;
+    case "cChk": toggleChk(el); break;
+    case "tplToContent": tplToContent(+el.dataset.i); break;
+    case "showPrompts": modalPrompts(); break;
+    case "copyPrompt": copyText(REF.aiPrompts[+el.dataset.i].t); break;
+    /* monitoring */
+    case "addLog": modalLog(); break;
+    case "saveLog": saveLog(); break;
+    case "logDel": state.monitoring=state.monitoring.filter(l=>l.id!==id); save(); go("monitoring"); break;
+    case "showTestPrompts": modalTestPrompts(); break;
+    case "copyAllTP": copyText(REF.testPrompts.map(p=>p.replace(/\[BRAND\]/g,state.settings.brand)).join("\n")); break;
+    /* competitors */
+    case "addComp": modalComp(null); break;
+    case "editComp": modalComp(state.competitors.find(c=>c.id===id)); break;
+    case "saveComp": saveComp(id); break;
+    case "compDel": if(confirm("删除该竞品？")){ state.competitors=state.competitors.filter(c=>c.id!==id); save(); go("competitors"); } break;
+    /* tasks */
+    case "addTask": modalTask(); break;
+    case "saveTask": saveTask(); break;
+    case "taskDel": state.tasks=state.tasks.filter(t=>t.id!==id); save(); go("tasks"); break;
+    case "toggleTask": { const t=state.tasks.find(x=>x.id===id); if(t){ t.status=t.status==="done"?"todo":"done"; save(); go(currentView);} } break;
+    /* settings */
+    case "saveSettings": saveSettings(); break;
+    case "exportData": exportData(); break;
+    case "importData": $("#importFile").click(); break;
+    case "copyData": copyText(JSON.stringify(state,null,2)); break;
+    case "resetData": if(confirm("确认恢复出厂？当前所有提问/内容/监控/任务/竞品数据将被覆盖为初始研究种子，无法撤销。")){ state=DEFAULT_STATE(); save(); go("dashboard"); toast("已重置为初始数据"); } break;
+  }
+});
+
+document.addEventListener("change",e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  const act=el.dataset.act, id=el.dataset.id;
+  if(act==="qprio"){ const q=state.queries.find(x=>x.id===id); q.priority=el.value; save(); }
+  if(act==="qstatus"){ const q=state.queries.find(x=>x.id===id); q.status=el.value; save(); }
+  if(act==="qf"){ qFilter[el.dataset.k]=el.value; go("queries"); }
+  if(act==="mf"){ mFilter.engine=el.value; go("monitoring"); }
+});
+document.addEventListener("input",e=>{
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  if(el.dataset.act==="qkw"){ qFilter.kw=el.value; const cur=el.selectionStart; setTimeout(()=>{ const ne=$('[data-act="qkw"]'); if(ne){ne.focus(); ne.selectionStart=ne.selectionEnd=cur;} },0); go("queries"); }
+});
+document.addEventListener("change",e=>{
+  const inp=e.target; if(!inp || inp.id!=="importFile") return;
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.settings) throw 0; state=d; save(); go("dashboard"); toast("数据已导入"); }catch(err){ toast("导入失败：文件格式不正确"); } };
+  r.readAsText(f); inp.value="";
+});
+
+/* ---- 保存逻辑 ---- */
+function val(id){ const e=$("#"+id); return e?e.value.trim():""; }
+function saveQuery(id){
+  const data={query:val("m-query"),intent:val("m-intent"),persona:val("m-persona"),segment:val("m-segment"),note:val("m-note"),priority:val("m-prio")};
+  if(!data.query){ toast("请填写提问"); return; }
+  if(id){ Object.assign(state.queries.find(q=>q.id===id),data); } else { state.queries.unshift({id:uid(),status:"untargeted",...data}); }
+  save(); closeModal(); go("queries"); toast("已保存");
+}
+function qToContent(id){
+  const q=state.queries.find(x=>x.id===id); if(!q) return;
+  state.content.unshift({id:uid(),title:"针对："+q.query,type:"待定",q:q.query,schema:"",channel:state.settings.channels.split(/[\s+,，]/)[0]||"独立站",url:"",owner:"",status:"idea",outline:[],tips:[],done:[]});
+  q.status="targeted"; save(); toast("已在内容工厂创建选题，提问状态→内容规划中"); go("content");
+}
+let _draftDone=null;
+function toggleChk(el){
+  if(_draftDone===null) _draftDone=[];
+  const i=+el.dataset.i;
+  if(_draftDone.includes(i)) _draftDone=_draftDone.filter(x=>x!==i); else _draftDone.push(i);
+  el.classList.toggle("on"); el.querySelector(".box").textContent=el.classList.contains("on")?"✓":"";
+}
+function saveContent(id){
+  const data={title:val("m-title"),type:val("m-type"),q:val("m-q"),channel:val("m-channel"),owner:val("m-owner"),url:val("m-url"),status:val("m-status")};
+  if(!data.title){ toast("请填写标题"); return; }
+  if(id){ const c=state.content.find(x=>x.id===id); Object.assign(c,data); if(_draftDone!==null) c.done=_draftDone.slice(); }
+  else { state.content.unshift({id:uid(),outline:[],tips:[],done:_draftDone?_draftDone.slice():[],...data}); }
+  _draftDone=null; save(); closeModal(); go("content"); toast("已保存");
+}
+function tplToContent(i){
+  const t=REF.templates[i];
+  state.content.unshift({id:uid(),title:t.title,type:t.type,q:t.q,schema:t.schema,outline:t.outline,tips:t.tips,status:"idea",channel:"独立站",url:"",owner:"",done:[]});
+  save(); go("content"); toast("已加入内容流水线");
+}
+function saveLog(){
+  const data={id:uid(),date:val("m-date"),engine:val("m-engine"),prompt:val("m-prompt"),mentioned:val("m-mentioned")==="1",cited:val("m-cited")==="1",position:val("m-position")?+val("m-position"):null,sentiment:val("m-sentiment"),comp:val("m-comp")?+val("m-comp"):0,notes:val("m-notes")};
+  if(!data.prompt){ toast("请填写提问"); return; }
+  state.monitoring.push(data); save(); closeModal(); go("monitoring"); toast("已记录");
+}
+function saveComp(id){
+  const data={brand:val("m-brand"),price:val("m-price"),positioning:val("m-pos"),strengths:val("m-str"),weaknesses:val("m-wk")};
+  if(!data.brand){ toast("请填写品牌"); return; }
+  if(id){ Object.assign(state.competitors.find(c=>c.id===id),data); } else { state.competitors.push({id:uid(),sovTarget:15,...data}); }
+  save(); closeModal(); go("competitors"); toast("已保存");
+}
+function saveTask(){
+  const title=val("m-ttitle"); if(!title){ toast("请填写任务"); return; }
+  state.tasks.unshift({id:uid(),title,status:"todo",priority:val("m-tprio"),cadence:val("m-tcad")||"一次性",note:val("m-tnote")});
+  save(); closeModal(); go("tasks"); toast("已添加");
+}
+function saveSettings(){
+  state.settings={brand:val("set-brand")||"YourBrand",domain:val("set-domain"),channels:val("set-channels"),market:val("set-market")};
+  save(); $("#brandName").textContent=state.settings.brand+" GEO"; toast("设置已保存"); go("settings");
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="geo-ironing-data-"+new Date().toISOString().slice(0,10)+".json"; a.click(); URL.revokeObjectURL(a.href);
+  toast("已导出 JSON");
+}
+
+/* ---- 拖拽（看板）---- */
+let dragId=null,dragKind=null;
+document.addEventListener("dragstart",e=>{ const c=e.target.closest(".kcard"); if(!c)return; dragId=c.dataset.id; dragKind=c.dataset.kind; c.classList.add("dragging"); });
+document.addEventListener("dragend",e=>{ const c=e.target.closest(".kcard"); if(c)c.classList.remove("dragging"); $$(".kcol").forEach(k=>k.classList.remove("drop-hover")); });
+document.addEventListener("dragover",e=>{ const col=e.target.closest(".kcol"); if(!col||col.dataset.kind!==dragKind)return; e.preventDefault(); $$(".kcol").forEach(k=>k.classList.remove("drop-hover")); col.classList.add("drop-hover"); });
+document.addEventListener("drop",e=>{
+  const col=e.target.closest(".kcol"); if(!col||!dragId||col.dataset.kind!==dragKind)return; e.preventDefault();
+  const newStatus=col.dataset.col;
+  if(dragKind==="task"){ const t=state.tasks.find(x=>x.id===dragId); if(t)t.status=newStatus; }
+  else if(dragKind==="content"){ const c=state.content.find(x=>x.id===dragId); if(c)c.status=newStatus; }
+  dragId=null;dragKind=null; save(); go(currentView);
+});
+
+/* ---- 侧边栏 / 顶栏 ---- */
+function updateBadges(){
+  $("#b-queries").textContent=state.queries.length;
+  $("#b-content").textContent=state.content.length;
+  $("#b-monitoring").textContent=state.monitoring.length;
+  $("#b-competitors").textContent=state.competitors.length;
+  $("#b-tasks").textContent=state.tasks.filter(t=>t.status!=="done").length;
+}
+function refreshLastSave(){ $("#lastsave").textContent="最后保存："+fmtDate(state.meta.updated); }
+function openSidebar(){ $("#sidebar").classList.add("open"); $("#scrim").classList.add("show"); }
+function closeSidebar(){ $("#sidebar").classList.remove("open"); $("#scrim").classList.remove("show"); }
+$("#menuToggle").addEventListener("click",openSidebar);
+$("#scrim").addEventListener("click",closeSidebar);
+$("#modalBg").addEventListener("click",e=>{ if(e.target.id==="modalBg") closeModal(); });
+
+/* ---- 初始化 ---- */
+$("#brandName").textContent=(state.settings.brand||"熨衣板")+" GEO";
+updateBadges(); refreshLastSave(); go("dashboard");
+</script>
+</body>
+</html>
